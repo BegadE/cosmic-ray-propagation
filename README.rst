@@ -10,6 +10,9 @@ The interactive lab includes 3D stochastic particle paths, TT spatial slices
 at two energies, and TT integrated spectra for single-mode, multimode and
 localized initial densities. All settings are in the left sidebar.
 
+`Open the interactive lab <https://begade.github.io/cosmic-ray-propagation/>`_
+or browse the `GitHub repository <https://github.com/BegadE/cosmic-ray-propagation>`_.
+
 View the lab locally
 -------------------
 The committed docs directory is a complete static website, including all
@@ -18,8 +21,8 @@ to view it, and nothing is computed on a remote server::
 
     python3 -m http.server 8000 --directory docs
 
-Open http://localhost:8000/ in a browser. The site is also ready for GitHub
-Pages using the main branch and the /docs publishing folder.
+Open http://localhost:8000/ in a browser. The live site is published with
+GitHub Pages using the main branch and the /docs publishing folder.
 
 What the displays mean
 ----------------------
