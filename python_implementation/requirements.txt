@@ -1,0 +1,5 @@
+# The four direct dependencies. Tests use Python's built-in unittest.
+numpy>=2.0
+scipy>=1.14
+torch>=2.4
+matplotlib>=3.9

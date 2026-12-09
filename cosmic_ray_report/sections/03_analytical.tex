@@ -1,0 +1,257 @@
+\section{Analytical Solutions and Verification Benchmarks}
+
+An analytical solution gives us more than an alternative way to calculate a density. It provides a reference against which numerical error can be measured. We will construct solutions that satisfy the same box boundary conditions as the numerical problem. This avoids treating an infinite-space formula as an exact solution on a finite box.
+
+All three test cases use $Q=0$. We first evolve individual spatial modes and then extend the construction to finite sums and localized initial data.
+
+\subsection{Spatial eigenfunctions of the box}
+
+Consider the functions
+\begin{equation}
+\Phi_{\mathbf m}(\mathbf x)=
+\sin\left(\frac{m_x\pi x}{L_x}\right)
+\sin\left(\frac{m_y\pi y}{L_y}\right)
+\sin\left(\frac{m_z\pi z}{L_z}\right),
+\label{eq:box-mode}
+\end{equation}
+where $m_x,m_y,m_z$ are positive integers and $\mathbf m=(m_x,m_y,m_z)$. Each sine vanishes at the corresponding endpoints. Thus $\Phi_{\mathbf m}=0$ on every spatial face.
+
+Differentiating twice in each coordinate gives
+\begin{equation}
+\nabla^2\Phi_{\mathbf m}=-\lambda_{\mathbf m}\Phi_{\mathbf m},
+\qquad
+\lambda_{\mathbf m}=\pi^2\left(
+\frac{m_x^2}{L_x^2}+\frac{m_y^2}{L_y^2}+\frac{m_z^2}{L_z^2}\right).
+\label{eq:box-eigenvalue}
+\end{equation}
+Such a function is called an \vocab{eigenfunction} of the Laplacian: the operator changes its amplitude but preserves its shape. This is why separation of variables is useful for diffusion equations \cite{evans2010}.
+
+To begin, choose one mode $\Phi$ with eigenvalue $\lambda$ and let
+\begin{equation}
+N_{\mathrm{init}}(\mathbf x,E)=\Phi(\mathbf x)g(E).
+\label{eq:separated-initial}
+\end{equation}
+The first mode $(m_x,m_y,m_z)=(1,1,1)$ is nonnegative inside the box. It is therefore a convenient initial density when $g\geq0$.
+
+\subsection{The initial energy spectrum}
+
+The function $g(E)$ describes how the initial particles are distributed in energy. More precisely, at a fixed spatial position, $N_{\mathrm{init}}(\mathbf x,E)\,\dd E$ is the number density with energy in the interval $[E,E+\dd E]$. Thus $g$ is an initial energy spectrum, not a continuous source term: the benchmarks in this chapter still use $Q=0$ after $t=0$.
+
+Cosmic-ray spectra are commonly approximated by power laws. Diffusive shock acceleration motivates a source spectrum of the form $Q(E)\propto E^{-\gamma}$, with typical injection indices close to $\gamma=2$--$2.4$ \cite{blasi2013,delahaye2010}. The propagated electron spectrum is steeper because high-energy particles cool more rapidly. For example, in a spatially homogeneous, steady, loss-dominated model with $b(E)\propto E^2$,
+\begin{equation}
+0=\frac{\partial}{\partial E}[b(E)N(E)]+Q(E)
+\quad\Longrightarrow\quad
+N(E)=\frac{1}{b(E)}\int_E^\infty Q(s)\,\dd s
+\propto E^{-(\gamma+1)}.
+\label{eq:power-law-steepening}
+\end{equation}
+An injection index near $2$ therefore gives a propagated spectrum near $E^{-3}$. This is why a spectral index $\alpha\simeq3$ is often used for high-energy Galactic electrons, although its precise value depends on the source population and propagation model \cite{delahaye2010}. We use $\alpha=3$ for the principal benchmark.
+
+At sufficiently high energy, a pure power law must end. Astrophysical source spectra are often represented with an exponential or generalized exponential cutoff,
+\begin{equation}
+g_{\mathrm{phys}}(E)\propto
+\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
+\exp\left[-\left(\frac{E}{E_{\mathrm{cut}}}\right)^\beta\right],
+\label{eq:physical-spectrum-cutoff}
+\end{equation}
+where $E_{\mathrm{cut}}$ is the characteristic cutoff energy and $\beta$ controls how sharply the spectrum turns over. An exponential cutoff approaches zero but is not exactly zero at a finite numerical boundary $E_{\max}$. For the cooling benchmark, we instead introduce the compact, smooth spectrum
+\begin{equation}
+g(E)=N_a\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
+\left(1-\frac{E}{E_{\max}}\right)^4,
+\qquad E_{\min}\leq E\leq E_{\max},
+\label{eq:initial-spectrum}
+\end{equation}
+and extend $g$ by zero above $E_{\max}$. Here $N_a>0$ fixes the density scale and $E_{\mathrm{ref}}$ is the reference energy at which the power-law normalization is defined. The polynomial cutoff imposes $g(E_{\max})=0$, so the initial condition satisfies the upper-energy boundary condition exactly. The fourth power also makes the value and the first three derivatives match the zero extension at $E_{\max}$. This is a boundary-compatible verification spectrum rather than a claim that the physical Galactic cutoff has a polynomial form.
+
+\subsection{An exact transient solution of Model I}
+
+\begin{proposition}
+For $Q=0$ and initial data \eqref{eq:separated-initial}, Model I has the solution
+\begin{equation}
+N_{\mathrm I}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E)e^{-\lambda D_0t}.
+\label{eq:exact1}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Write $N=\Phi a(E,t)$. Since $\nabla^2\Phi=-\lambda\Phi$, substitution into Model I gives
+\[
+\Phi\,\partial_ta=-\lambda D_0\Phi a.
+\]
+The amplitude therefore obeys $\partial_ta=-\lambda D_0a$ with $a(E,0)=g(E)$. Its solution is $a=g(E)e^{-\lambda D_0t}$. The factor $\Phi$ enforces the spatial boundary condition, and setting $t=0$ recovers the initial density.
+\end{proof}
+
+The time scale of decay is $1/(\lambda D_0)$. A mode with finer spatial structure has a larger $\lambda$ and decays more rapidly. In a general distribution, this is the mathematical expression of diffusion smoothing out small spatial features.
+
+\subsection{An exact transient solution of Model II}
+
+The same argument works when diffusion depends on energy. Energy is held fixed when taking a time derivative in Model II, so $D(E)$ is a constant parameter in the amplitude equation at that energy. Thus
+\begin{equation}
+\boxed{N_{\mathrm {II}}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E)e^{-\lambda D(E)t}.}
+\label{eq:exact2}
+\end{equation}
+This solution satisfies the initial and spatial boundary conditions exactly. When $\delta=0$, it reduces to \eqref{eq:exact1}.
+
+For a single spatial mode, the solution remains a product of one spatial function and one energy function. A more general initial density contains several modes. By linearity, if
+\[
+N_{\mathrm{init}}=\sum_{r=1}^{R}\Phi_r(\mathbf x)g_r(E),
+\]
+then the corresponding solutions are obtained by evolving each term and adding them. Distinct spatial eigenvalues produce distinct energy-dependent decay factors in Model II. This gives a controlled way to introduce spatial--energy correlations without losing an exact reference.
+
+\subsection{An exact diffusion--cooling solution of Model III}
+
+We now combine diffusion and cooling. We continue to use $Q=0$ and the separated initial data \eqref{eq:separated-initial}. This is a selected benchmark, rather than an elementary solution for every possible source.
+
+Let $N=\Phi a(E,t)$. Model III becomes
+\begin{equation}
+\partial_ta=-\lambda D(E)a+\partial_E[b(E)a].
+\label{eq:amplitude-cooling}
+\end{equation}
+The derivative of the product $ba$ makes direct separation in $E$ and $t$ less convenient. We simplify it by defining
+\[
+u(E,t)=b(E)a(E,t).
+\]
+Because $b$ is independent of time, multiplying \eqref{eq:amplitude-cooling} by $b$ gives
+\begin{equation}
+\partial_tu-b(E)\partial_Eu=-\lambda D(E)u.
+\label{eq:u-characteristic}
+\end{equation}
+
+\begin{definition}
+A \vocab{characteristic curve} for Eq.~\eqref{eq:u-characteristic} is an energy trajectory $\mathcal E(s)$ satisfying
+\[
+\frac{\dd\mathcal E}{\dd s}=-b(\mathcal E(s)).
+\]
+Along this curve, the chain rule combines the time and energy derivatives into an ordinary derivative.
+\end{definition}
+
+Indeed,
+\[
+\frac{\dd}{\dd s}u(\mathcal E(s),s)
+=u_t+\mathcal E'(s)u_E
+=-\lambda D(\mathcal E(s))u.
+\]
+The PDE has therefore become an ODE along a cooling trajectory. If the particle energy is $E_s$ at time zero and $E$ at time $t$, then
+\begin{equation}
+u(E,t)=u(E_s,0)
+\exp\left[-\lambda\int_0^tD(\mathcal E(s))\,\dd s\right].
+\label{eq:u-solution}
+\end{equation}
+Since $\dd s=-\dd\mathcal E/b(\mathcal E)$, define
+\begin{equation}
+S(E,E_s)=\int_E^{E_s}\frac{D(\epsilon)}{b(\epsilon)}\,\dd\epsilon.
+\label{eq:S}
+\end{equation}
+The quantity $S$ has units of length squared. It measures accumulated diffusion during cooling. The conventional diffusion length used in Green-function treatments is $\lambda_{\mathrm{diff}}^2=4S$; this diffusion length is distinct from the spatial eigenvalue $\lambda$ used here \cite{delahaye2010}.
+
+Using $u(E_s,0)=b(E_s)g(E_s)$, Eq.~\eqref{eq:u-solution} yields
+\begin{equation}
+a(E,t)=\frac{b(E_s)}{b(E)}g(E_s)e^{-\lambda S(E,E_s)}.
+\label{eq:general-cooling-amplitude}
+\end{equation}
+For quadratic cooling, Eq.~\eqref{eq:energy-characteristic} can be inverted to give
+\begin{equation}
+E_s=\frac{E}{1-b_0Et}.
+\label{eq:departure-energy}
+\end{equation}
+Thus the exact reference is
+\begin{equation}
+\boxed{
+N_{\mathrm {III}}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E_s)
+\left(\frac{E_s}{E}\right)^2
+e^{-\lambda S(E,E_s)}.}
+\label{eq:exact3}
+\end{equation}
+
+There is an essential qualification. Formula \eqref{eq:exact3} applies when the backward cooling trajectory reaches the initial energy interval: $1-b_0Et>0$ and $E_s\leq E_{\max}$. Otherwise it reaches the upper-energy boundary before time zero, and the solution is zero because the imposed inflow is zero. In particular, the largest possible energy after time $t$ is
+\[
+E_{\mathrm{front}}(t)=\frac{E_{\max}}{1+b_0E_{\max}t}.
+\]
+The zero branch must be handled before evaluating a possibly singular expression for $E_s$.
+
+The factor $(E_s/E)^2$ is not optional. It is the density conversion associated with compression of the energy interval. For quadratic cooling,
+\[
+\frac{\partial E_s}{\partial E}=\frac{1}{(1-b_0Et)^2}
+=\left(\frac{E_s}{E}\right)^2.
+\]
+Particle number is transported between energy intervals, so the density cannot generally be copied unchanged along a characteristic.
+
+For the chosen power-law diffusion coefficient, the remaining integral is elementary:
+\begin{equation}
+S(E,E_s)=\frac{D_0}{b_0E_{\mathrm{ref}}^\delta}
+\begin{cases}
+\dfrac{E_s^{\delta-1}-E^{\delta-1}}{\delta-1},&\delta\ne1,\\[6pt]
+\log(E_s/E),&\delta=1.
+\end{cases}
+\label{eq:S-power}
+\end{equation}
+Both branches are nonnegative for $E_s\geq E$. At $t=0$, $E_s=E$ and $S=0$, so the initial data are recovered. The factor $\Phi$ continues to enforce the spatial boundary condition at every time. If $b_0=0$, the correct reference is Model II directly, rather than evaluating the expressions containing $1/b_0$.
+
+This derivation combines separation into spatial eigenfunctions with characteristics in energy. It is related to the Green-function approach to diffusion--loss equations, but it gives a particularly convenient finite-box benchmark without requiring a spatial Green-function integral. Superposition extends it to a finite sum of initial modes. Arbitrary sources can instead require integral representations or numerical quadrature.
+
+\subsection{The steady-state cooling test in DRAGON2}
+
+The analytical test used for losses in DRAGON2 is simpler than the full Model III benchmark above. In Appendix B.3, spatial transport is switched off and the equation is made stationary. In our energy notation this gives
+\[
+0=\frac{\dd}{\dd E}(bN)+Q(E).
+\]
+Integrating from $E$ to $E_{\max}$ and using $N(E_{\max})=0$ gives
+\begin{equation}
+\boxed{N_{\mathrm{steady}}(E)=\frac{1}{b(E)}
+\int_E^{E_{\max}}Q(s)\,\dd s.}
+\label{eq:steady-loss}
+\end{equation}
+This is direct integration of a first-order ODE. It does not require a manufactured solution or a Green function. The paper evaluates the momentum-coordinate counterpart for power-law coefficients and uses it to assess the loss discretization \cite{evoli2017}.
+
+Equation \eqref{eq:steady-loss} is useful for isolating the cooling solver. It is not an exact reference for a spatially varying diffusion--cooling solution. Also, comparing an early-time solution with a stationary reference mixes genuine relaxation with numerical error. A transient reference is needed to measure time-dependent accuracy directly.
+
+
+\subsection{Initial data and boundary conditions for the three cases}
+
+The model number selects the equation; the case selects its initial condition.
+All cases use the same box $\Omega=(0,1)^3$ and energy interval $[1,10]$.
+For every case and model, $N=0$ on all six spatial faces. In Model III,
+$N(\mathbf x,10,t)=0$ is the prescribed inflow value; $E=1$ is an outflow
+boundary with no imposed density. Models I and II have no energy derivative,
+so require no energy boundary data; their chosen spectra nevertheless vanish
+at $E=10$ for consistency with the cooling case.
+
+Write $g_\alpha(E)=E^{-\alpha}(1-E/10)^4$. The three initial states are
+\begin{align*}
+N_{\mathrm{single}}&=\Phi_{111}g_3,\\
+N_{\mathrm{multi}}&=\Phi_{111}g_3+0.02\Phi_{212}g_{2.5}
+                       +0.015\Phi_{132}g_2,\\
+N_{\mathrm{local}}&=g_3(E)\prod_{j=x,y,z}
+ \sin(\pi x_j)\exp[-((x_j-c_j)/0.18)^2],
+\end{align*}
+where $(c_x,c_y,c_z)=(0.4,0.5,0.6)$. Each spatial factor vanishes at
+both faces of its coordinate. The localized profile is a Gaussian multiplied
+by sines, not an infinite-space Gaussian. Its width parameter is $0.18$ in the
+written exponent (the Gaussian standard deviation before multiplication by
+sines is $0.18/\sqrt{2}$). All amplitudes are dimensionless.
+
+The single and multimode solutions follow directly from the preceding
+formulas and linear superposition. For the localized case, expand each factor
+$f_c(\xi)=\sin(\pi\xi)\exp[-((\xi-c)/0.18)^2]$ in a sine series:
+\[
+a_k(c)=2\int_0^1 f_c(\xi)\sin(k\pi\xi)\,\dd\xi,\qquad
+U_c(x,S)=\sum_{k=1}^\infty a_k(c)\sin(k\pi x)e^{-(k\pi)^2S}.
+\]
+For Models I and II the continuous solution is
+\[
+N=g_3(E)\prod_{j=x,y,z}U_{c_j}(x_j,D(E)t).
+\]
+For Model III it becomes
+\[
+N=g_3(E_s)(E_s/E)^2\prod_{j=x,y,z}U_{c_j}(x_j,S(E,E_s)),
+\]
+with the zero branch above the cooling front as in Eq.~\eqref{eq:exact3}.
+The product form avoids a triple summation. This is an analytical series,
+whose numerical evaluation uses 64 modes per coordinate and 256-point
+Gauss--Legendre quadrature. Comparing with 96 modes and 512 quadrature points
+checks that reference truncation is negligible for the measured errors.
+The characteristic diffusion integral is evaluated by independent adaptive
+quadrature. Thus the reference does not reuse the finite-difference stencil
+or CN evolution being tested.

@@ -1,0 +1,77 @@
+\section{Introduction}
+
+A cosmic ray detected near the Earth carries information about both its source and its journey. A particle may have been accelerated far from us, scattered many times by irregularities in the Galactic magnetic field, and lost part of its energy before reaching a detector. Consequently, the spectrum that we measure is not simply the spectrum that the source produced. To connect the two, we need a mathematical model of propagation.
+
+Cosmic rays consist mainly of energetic atomic nuclei, with electrons, positrons, and other particles forming smaller components. Supernova remnants are important candidate accelerators of Galactic cosmic rays, while other source populations and acceleration mechanisms may also contribute \cite{strong2007,blasi2013}. The detailed astrophysical origin of every component is beyond the scope of this report. Our interest is in the transport problem that begins once particles have entered the interstellar medium.
+
+Charged particles respond to magnetic fields. In an irregular magnetic environment, their microscopic motion can be complicated even when the large-scale distribution evolves smoothly. Following each trajectory would require detailed information about the field and the scattering process. A transport equation offers a different description: we study the average particle density and the rates at which particles move, change energy, enter the population, and leave it.
+
+Our goal is to develop this description carefully, then study how it can be solved numerically. We begin with constant diffusion, introduce an energy-dependent diffusion coefficient, and finally add continuous cooling. This progression allows us to identify what each new term changes before combining the processes. It also gives us a sequence of problems on which to check a numerical method.
+
+\subsection{From particle motion to a transport equation}
+
+\begin{definition}
+The \vocab{differential particle density} $\psi_i(\mathbf x,p,t)$ is defined so that
+\[
+\psi_i(\mathbf x,p,t)\,\dd p\,\dd V
+\]
+is the number of particles of species $i$ in a small spatial volume $\dd V$, with momentum magnitude between $p$ and $p+\dd p$.
+\end{definition}
+
+The variable $p$ is a magnitude, rather than a three-component momentum vector. The dependence on particle direction has already been averaged in this description. Spatial anisotropy can nevertheless remain in the way the averaged particles diffuse.
+
+A standard Galactic transport model can be written in the time-evolution form
+\begin{align}
+\frac{\partial\psi_i}{\partial t}
+={}&\nabla\cdot\left(\mathbf D_i\nabla\psi_i-\mathbf v_w\psi_i\right)
++\frac{\partial}{\partial p}
+\left[p^2D_{pp,i}\frac{\partial}{\partial p}
+\left(\frac{\psi_i}{p^2}\right)\right] \notag\\
+&-\frac{\partial}{\partial p}
+\left[\left(\dot p_i-\frac p3\nabla\cdot\mathbf v_w\right)\psi_i\right]
++q_i+\mathcal R_i.
+\label{eq:general-transport}
+\end{align}
+Here $\mathbf D_i$ is the spatial diffusion tensor, $\mathbf v_w$ is a wind velocity, $D_{pp,i}$ describes diffusion in momentum, $\dot p_i$ is a signed continuous momentum-change rate, and $q_i$ injects particles. The term $\mathcal R_i$ collects production and destruction through processes such as fragmentation and radioactive decay. This is the general framework underlying the DRAGON2 discussion \cite{evoli2017}. We use the convention that $\dot p_i<0$ for a continuous momentum loss.
+
+Each term has a distinct role. Spatial diffusion spreads particles through the Galaxy. Advection carries them with a bulk flow. Momentum diffusion redistributes them through random momentum changes and can produce reacceleration. Continuous losses move them toward lower momentum. A compressing or expanding wind can also change their momentum through the term involving $\nabla\cdot\mathbf v_w$.
+
+Equation \eqref{eq:general-transport} is a model for the averaged density. Its coefficients summarize physical information that must be supplied separately. In particular, solving the transport equation does not simultaneously determine the magnetic turbulence from which its diffusion coefficients arise.
+
+\subsection{What the diffusion current represents}
+
+The spatial diffusion term is easiest to understand through a particle current. For one species, suppress the species index and write
+\begin{equation}
+\mathbf J_{\mathrm{diff}}=-\mathbf D\nabla\psi.
+\label{eq:fick}
+\end{equation}
+The gradient $\nabla\psi$ is a vector. The diffusion tensor $\mathbf D$ is represented by a matrix at each position and momentum, and $\mathbf J_{\mathrm{diff}}$ is the resulting flux vector. Its component in a direction measures net particle flow through an area perpendicular to that direction, per unit time and momentum.
+
+For example, in Cartesian coordinates,
+\[
+\begin{pmatrix}J_x\\J_y\\J_z\end{pmatrix}
+=-
+\begin{pmatrix}
+D_{xx}&D_{xy}&D_{xz}\\
+D_{yx}&D_{yy}&D_{yz}\\
+D_{zx}&D_{zy}&D_{zz}
+\end{pmatrix}
+\begin{pmatrix}\partial_x\psi\\\partial_y\psi\\\partial_z\psi\end{pmatrix}.
+\]
+When diffusion is isotropic, $\mathbf D=D\Id$, and Eq.~\eqref{eq:fick} becomes $\mathbf J_{\mathrm{diff}}=-D\nabla\psi$. A larger value of $D$ produces more spreading for the same density gradient. The units of $D$ are length squared divided by time.
+
+Conservation gives the diffusion contribution to the evolution as
+\[
+-\nabla\cdot\mathbf J_{\mathrm{diff}}=\nabla\cdot(\mathbf D\nabla\psi).
+\]
+This sign is important: ordinary diffusion smooths a density distribution. When $D$ is spatially constant and isotropic, the expression reduces to $D\nabla^2\psi$.
+
+\subsection{The question addressed in this report}
+
+The full transport equation contains more physics than we need for an initial numerical study. We therefore restrict attention to one particle species, isotropic diffusion that is uniform in space, and an optional continuous cooling term. We omit the wind, momentum diffusion, and nuclear reactions. The resulting models retain a useful mathematical difficulty: a solution can depend on three spatial coordinates, energy, and time.
+
+At a fixed time, a conventional discretization stores the density at every spatial--energy grid point. If each coordinate has $n$ points, the number of stored values grows as $n^4$. The tensor-train representation seeks to reduce this storage by representing the same array through a chain of smaller arrays \cite{oseledets2011}.
+
+The purpose of the comparison is therefore precise. We want to determine whether a compressed representation can approximate the same discrete transport problem accurately, and what computational effort this requires. We cannot answer this by comparing methods that use different equations, grids, or time steps. The conventional and tensor-train implementations must first share the same numerical formulation.
+
+The rest of the report develops that formulation. We state the three models and their conditions, derive analytical benchmarks, construct the finite-difference and time-stepping schemes, explain the tensor-train solver, and compare the implemented methods through numerical experiments in Section~\ref{sec:results}.

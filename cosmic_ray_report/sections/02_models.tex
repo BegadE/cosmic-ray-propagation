@@ -1,0 +1,238 @@
+\section{The Models and Their Conditions}
+
+\subsection{Changing from momentum to energy}
+
+We will describe the particle distribution using energy. For a particle of fixed mass $m$, its kinetic energy is related to momentum by
+\[
+E(p)=\sqrt{p^2c^2+m^2c^4}-mc^2.
+\]
+Thus $E(p)$ is the total relativistic energy minus the rest energy.
+This relation is one-to-one for positive momentum. Thus energy and momentum magnitude are alternative coordinates for the same part of the state description.
+
+Changing the coordinate also changes the differential density. Let $N(\mathbf x,E,t)$ denote density per unit energy. Particle number requires
+\begin{equation}
+\psi(\mathbf x,p,t)\,\dd p=N(\mathbf x,E,t)\,\dd E,
+\qquad
+N=\psi\frac{\dd p}{\dd E}.
+\label{eq:density-change}
+\end{equation}
+Therefore, we must transform the density as well as replace the coordinate. A density per GeV and a density per unit momentum need not have the same numerical value.
+
+The time and spatial derivatives are straightforward to express in the new coordinate because the map between $p$ and $E$ is independent of $t$ and $\mathbf x$. The more delicate step is the continuous cooling term. It must be transformed together with the differential density so that particle number remains conserved as particles move between energy intervals.
+
+\begin{proposition}
+Suppose that continuous momentum changes obey the conservation equation
+\begin{equation}
+\partial_t\psi=-\partial_p(\dot p\,\psi),
+\label{eq:momentum-loss-conservation}
+\end{equation}
+where $\dot p=\dd p/\dd t$. Define the positive cooling coefficient by
+\begin{equation}
+b(E)=-\frac{\dd E}{\dd t}.
+\label{eq:b-definition}
+\end{equation}
+Then the equivalent conservation equation for the density per unit energy is
+\begin{equation}
+\boxed{\partial_tN=\partial_E\bigl(b(E)N\bigr).}
+\label{eq:energy-loss-conservation}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Because $\dd p/\dd E$ is independent of time, Eq.~\eqref{eq:density-change} gives
+\[
+\partial_tN=\frac{\dd p}{\dd E}\,\partial_t\psi.
+\]
+Substituting Eq.~\eqref{eq:momentum-loss-conservation} and using the chain rule gives
+\begin{align*}
+\partial_tN
+= \frac{\dd p}{\dd E}\partial_t\psi 
+&=-\frac{\dd p}{\dd E}\,\partial_p(\dot p\,\psi)
+=-\partial_E(\dot p\,\psi).
+\end{align*}
+From Eq.~\eqref{eq:density-change}, $\dot p \psi= \dot E N\,$ and hence
+\[
+\partial_tN=-\partial_E[\dot E N]=\partial_E[b(E)N].
+\]
+For a loss, $\dd E/\dd t<0$, so the definition in Eq.~\eqref{eq:b-definition} makes $b(E)>0$.
+\end{proof}
+
+The source term can also be converted to energy coordinates:
+\[
+Q(\mathbf x,E,t)=q(\mathbf x,p,t)\frac{\dd p}{\dd E}.
+\]
+
+\subsection{The domain and boundary conditions}
+
+We take a rectangular spatial box
+\[
+\Omega=(0,L_x)\times(0,L_y)\times(0,L_z),
+\]
+an energy interval $I_E=[E_{\min},E_{\max}]$ with $E_{\min}>0$, and times $0\leq t\leq T$. Our unknown is
+\[
+N:\Omega\times I_E\times[0,T]\longrightarrow\R.
+\]
+For a physical density, we seek nonnegative solutions.
+
+At every spatial face, impose the homogeneous Dirichlet condition
+\begin{equation}
+N(\mathbf x,E,t)=0,
+\qquad \mathbf x\in\partial\Omega.
+\label{eq:spatial-bc}
+\end{equation}
+This idealizes escape from the modeled propagation region. It does not mean that the spatial flux vanishes there. A nonzero outward flux is precisely how particles can leave the box.
+
+The initial condition is
+\begin{equation}
+N(\mathbf x,E,0)=N_{\mathrm{init}}(\mathbf x,E).
+\label{eq:initial}
+\end{equation}
+We choose initial data compatible with the boundary values. For the cooling model we also impose
+\begin{equation}
+N(\mathbf x,E_{\max},t)=0.
+\label{eq:energy-bc}
+\end{equation}
+Cooling carries particles from high energy to low energy. The upper end is therefore an \vocab{inflow boundary}: its value specifies whether particles arrive from energies above the modeled range. Equation \eqref{eq:energy-bc} specifies no such inflow. The lower end is an \vocab{outflow boundary}, through which particles can leave. We do not additionally prescribe $N(E_{\min},t)=0$.
+
+This distinction follows from the first-order energy transport. It differs from a momentum-diffusion problem, which involves a second derivative and requires additional boundary information. The low-momentum reacceleration condition discussed in DRAGON2 is not used in these reduced models.
+
+\subsection{Model I: constant spatial diffusion}
+
+Our first equation is
+\begin{equation}
+\boxed{\partial_tN=D_0\nabla^2N+Q,\qquad D_0>0.}
+\label{eq:model1}
+\end{equation}
+The same diffusion coefficient is used at every position and energy. The source $Q(\mathbf x,E,t)$ specifies particle injection. With $Q=0$, an initially concentrated distribution spreads while particles may escape through the spatial boundary.
+
+Energy is a label in this equation. There is no derivative with respect to $E$, so particles do not change their energy. We may solve the spatial equation independently at each selected energy. Keeping the energy coordinate is nevertheless useful when the desired output is a spectrum.
+
+\subsection{Model II: energy-dependent spatial diffusion}
+
+We next allow
+\begin{equation}
+D(E)=D_0\left(\frac{E}{E_{\mathrm{ref}}}\right)^\delta,
+\label{eq:D}
+\end{equation}
+where $E_{\mathrm{ref}}$ is a reference energy (normalization constant) and $\delta$ controls the dependence on energy. Our second model is
+\begin{equation}
+\boxed{\partial_tN=D(E)\nabla^2N+Q.}
+\label{eq:model2}
+\end{equation}
+For $\delta>0$, higher-energy particles spread more rapidly. This can change the measured spectrum at a location even though no individual particle changes energy in the model. Particles at different energies experience different spatial evolution and escape rates.
+
+Equation \eqref{eq:model2} still has no energy derivative. Thus neighboring energy bins do not exchange particles. Energy-dependent diffusion can, however, create correlations between position and energy in the joint density. Such correlations matter when we later approximate that density using tensor trains.
+
+\subsection{Model III: diffusion and continuous cooling}
+
+The third model adds continuous energy losses:
+\begin{equation}
+\boxed{\partial_tN=D(E)\nabla^2N+\partial_E[b(E)N]+Q.}
+\label{eq:model3}
+\end{equation}
+We use the simplified law
+\begin{equation}
+b(E)=b_0E^2,\qquad b_0>0.
+\label{eq:bquadratic}
+\end{equation}
+For relativistic electrons, quadratic losses arise in simplified descriptions of synchrotron radiation and inverse-Compton scattering in the Thomson regime \cite{delahaye2010}. A realistic calculation over a broad energy range can require Klein--Nishina corrections and additional loss processes. Here Eq.~\eqref{eq:bquadratic} is a controlled starting model.
+
+The dimensions are
+\[
+[D_0]=\frac{\text{length}^2}{\text{time}},\quad
+[b]=\frac{\text{energy}}{\text{time}},\quad
+[b_0]=\frac{1}{\text{energy}\,\text{time}}.
+\]
+Some references instead write $b(E)=\widetilde b_0(E/E_{\mathrm{ref}})^2$. In that notation $\widetilde b_0$ has units of energy per time. The two normalizations satisfy $\widetilde b_0=b_0E_{\mathrm{ref}}^2$.
+
+\begin{remark}
+The quadratic coefficient does not make Eq.~\eqref{eq:model3} nonlinear in $N$. Indeed,
+\[
+\partial_E(b_0E^2N)=b_0E^2\partial_EN+2b_0EN,
+\]
+and both terms are linear in the unknown density.
+\end{remark}
+
+The variable $E$ is an independent coordinate of the PDE, just as $x$ is. Its grid points need not move. An individual particle has a changing energy, which we distinguish by writing $\mathcal E(t)$.
+
+\begin{proposition}
+A particle that obeys $\mathcal E'=-b_0\mathcal E^2$ and has energy $E_s>0$ at time $t_s$ has
+\begin{equation}
+\mathcal E(t)=\frac{E_s}{1+b_0E_s(t-t_s)},\qquad t\geq t_s.
+\label{eq:energy-characteristic}
+\end{equation}
+In particular, the particle energy does not blow up in forward time.
+\end{proposition}
+\begin{proof}
+Separate variables and integrate:
+\[
+\int_{E_s}^{\mathcal E(t)}\frac{\dd\epsilon}{\epsilon^2}
+=-b_0(t-t_s).
+\]
+Thus $1/\mathcal E(t)=1/E_s+b_0(t-t_s)$, which gives Eq.~\eqref{eq:energy-characteristic}. Its denominator is positive and increasing for $t\geq t_s$.
+\end{proof}
+
+The associated cooling time is
+\[
+t_{\mathrm{cool}}(E)=\frac{E}{b(E)}=\frac{1}{b_0E}.
+\]
+Thus $t_{\mathrm{cool}}(E)$ is the characteristic amount of time it takes a particle at energy $E$ to cool appreciably. For the quadratic loss law, it is exactly the time required for the particle energy to decrease from $E$ to $E/2$.
+High-energy particles cool more rapidly. This creates a numerical resolution issue rather than a necessary physical singularity. On a finite energy interval, $b$ and $b'$ are bounded. With bounded sources and regular compatible data, the linear equation does not develop a finite-time blow-up merely because $b$ is quadratic. The density can still increase in some energy bins as cooling brings particles into them.
+
+\subsection{Particle balance}
+
+It is useful to derive a balance before constructing an algorithm. Define the number of particles inside the modeled spatial--energy region by
+\[
+\mathcal M(t)=\int_\Omega\int_{E_{\min}}^{E_{\max}}N(\mathbf x,E,t)\,\dd E\,\dd V.
+\]
+Integrating Eq.~\eqref{eq:model3} and applying the divergence theorem gives
+\begin{align}
+\mathcal M'(t)
+={}&-\int_{\partial\Omega}\int_{E_{\min}}^{E_{\max}}
+\mathbf J_{\mathrm{diff}}\cdot\mathbf n\,\dd E\,\dd S\notag\\
+&+\int_\Omega[b(E)N]_{E_{\min}}^{E_{\max}}\,\dd V
++\int_\Omega\int_{E_{\min}}^{E_{\max}}Q\,\dd E\,\dd V.
+\label{eq:particle-balance}
+\end{align}
+Here $\mathbf n$ is the outward unit normal and $\mathbf J_{\mathrm{diff}}=-D(E)\nabla N$. The three contributions are spatial escape, transport across the energy endpoints, and injection. With zero upper-energy inflow, the cooling boundary term becomes $-b(E_{\min})N(E_{\min})$ integrated over space. Particle number inside the finite domain need not be constant even when the numerical method is correct.
+
+\subsection{A dimensionless starting problem}
+
+To verify an implementation, we should first separate numerical questions from the selection of astrophysical parameters. Let $L_*$, $E_{\mathrm{ref}}$, $t_*$, and $N_{\mathrm{ref}}$ be reference scales. Set
+\[
+\boldsymbol\xi=\mathbf x/L_*,\qquad \epsilon=E/E_{\mathrm{ref}},\qquad s=t/t_*,\qquad n=N/N_{\mathrm{ref}}.
+\]
+Then Model III becomes
+\[
+\partial_sn=\widehat D_0\epsilon^\delta\nabla_{\boldsymbol\xi}^2n
++\widehat b_0\partial_\epsilon(\epsilon^2n)+\widehat Q,
+\]
+where
+\[
+\widehat D_0=D_0t_*/L_*^2,\qquad
+\widehat b_0=b_0E_{\mathrm{ref}}t_*,\qquad
+\widehat Q=t_*Q/N_{\mathrm{ref}}.
+\]
+We can therefore choose a dimensionless verification problem without claiming that its numbers describe a particular Galactic region.
+
+\begin{table}[htbp]
+\centering
+\caption{Dimensionless parameters used for verification. These inputs are not a Galactic calibration.}
+\begin{tabular}{ll}
+\toprule
+Quantity & Choice\\
+\midrule
+Spatial box & $(0,1)^3$\\
+Energy interval & $[1,10]$\\
+Time interval & $[0,0.2]$\\
+Diffusion normalization & $\widehat D_0=0.01$\\
+Diffusion exponent & $\delta=0.5$\\
+Cooling normalization & $\widehat b_0=0.1$ (Model III only)\\
+Reference energy and density scale & $E_{\mathrm{ref}}=1$, $N_a=1$\\
+Source in all reported runs & $Q=0$\\
+\bottomrule
+\end{tabular}
+\label{tab:parameters}
+\end{table}
+
+In the following derivations, we return to the dimensional symbols $E,t,D_0,b_0$ for readability.

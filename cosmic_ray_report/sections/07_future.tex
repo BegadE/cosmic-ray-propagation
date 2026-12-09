@@ -1,0 +1,45 @@
+\section{Further Research Directions}
+
+The completed comparison concerns source-free, dimensionless transport in a
+uniform box. The following extensions are outside the current Python scope.
+
+\subsection{Method of manufactured solutions}
+A future source test can prescribe a smooth boundary-compatible density $N_*$
+and derive
+\[
+Q_*=\partial_tN_*-D(E)\nabla^2N_*-\partial_E(bN_*).
+\]
+Differentiation must be independent of the discrete solver. Such a test checks
+source handling, but its model-dependent source should not be used to compare
+physical predictions under common injection. Manufactured-source experiments
+have been removed from the active implementation and results \cite{salari2000}.
+
+\subsection{Spectral solutions}
+A sine spectral method approximates $N$ by a finite expansion in the box
+eigenfunctions $\Phi_{\mathbf m}$, preserving zero spatial boundary values
+\cite{trefethen2000}. Each coefficient then obeys the diffusion CN update
+\[
+(1+\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{new}}
+=(1-\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{old}}.
+\]
+The energy cooling scheme can remain unchanged. Smooth data may need fewer
+modes for a given spatial accuracy, while sharp features reduce this
+advantage. This would be a new numerical discretization, distinct from using
+a sine series only to evaluate the continuous analytical reference.
+
+\subsection{Reacceleration and Galactic winds}
+Reacceleration introduces diffusion in momentum or energy, with the density
+Jacobian handled consistently when changing coordinates. A Galactic wind adds
+spatial convection and may cause adiabatic energy changes. Their operators,
+boundary conditions, and tensor ranks must be checked independently before
+combining them with the present diffusion--cooling system \cite{strong2007,evoli2017}.
+
+\subsection{Physical injection spectra and observational comparisons}
+A calibrated calculation needs dimensional length, time, energy, and density
+scales, a particle species, an injection spectrum, and a Galactic source
+distribution. Several localized sources or a disk distribution would test
+compression beyond the currently separable initial profiles. Observer spectra
+could then be compared with measurements after accounting for the modeled
+processes and the distinction between differential density and flux.
+The current plots illustrate transport mechanisms; they are not fitted
+Galactic predictions.

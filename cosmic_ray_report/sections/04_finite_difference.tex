@@ -1,0 +1,227 @@
+\section{Conventional Numerical Solution: Finite Differences and Crank--Nicolson}
+
+The analytical benchmarks were obtained under carefully selected conditions. A numerical method allows us to solve a wider range of initial-value and source problems. Our full-grid implementation stores the complete spatial--energy array. This provides a reference for the tensor-train implementation, so the two solvers must use the same discrete operators and time steps.
+
+\subsection{Representing the density on a grid}
+
+Choose $n_x,n_y,n_z$ interior spatial points, with uniform spacings
+\[
+h_x=\frac{L_x}{n_x+1},\qquad
+h_y=\frac{L_y}{n_y+1},\qquad
+h_z=\frac{L_z}{n_z+1}.
+\]
+The endpoints are known zero boundary values. Choose increasing energy nodes
+\[
+E_0=E_{\min}<E_1<\cdots<E_m=E_{\max}.
+\]
+Here $E_0$ is the first grid node, whereas $E_{\mathrm{ref}}$ is the fixed reference energy in the diffusion law. Keeping these symbols distinct avoids confusing a grid index with a model parameter.
+
+At time $t_n$, write
+\[
+N_{ijkq}^n\approx N(x_i,y_j,z_k,E_q,t_n).
+\]
+The superscript is a time index, rather than a power. The unknowns in the cooling problem have $q=0,\ldots,m-1$, because $N_{ijkm}^n=0$ is prescribed. The complete interior vector therefore has $n_xn_yn_zm$ entries. We order the coordinates as $(x,y,z,E)$, with energy as the fastest-changing index when the array is flattened.
+
+Uniform spatial grids simplify both finite differences and tensor-product operators. Energy spacing may be uniform or nonuniform. A nonuniform energy grid can maintain useful relative resolution over a broad interval, but the first convergence experiments should use a clearly specified refinement family \cite{leveque2007}.
+
+\subsection{Spatial finite differences and the transport matrix}
+
+For one coordinate, the centered approximation is
+\begin{equation}
+\partial_{xx}N(x_i)\approx
+\frac{N_{i-1}-2N_i+N_{i+1}}{h_x^2}.
+\label{eq:fd-second}
+\end{equation}
+Taylor expansion about $x_i$ gives
+\[
+\frac{N(x_i-h_x)-2N(x_i)+N(x_i+h_x)}{h_x^2}
+=N''(x_i)+\frac{h_x^2}{12}N^{(4)}(x_i)+O(h_x^4).
+\]
+Thus the approximation is second-order accurate for sufficiently smooth functions.
+
+With zero endpoint values, the one-dimensional matrix is
+\[
+\mathsf L_x=\frac1{h_x^2}
+\begin{pmatrix}
+-2&1&&0\\
+1&-2&\ddots&\\
+&\ddots&\ddots&1\\
+0&&1&-2
+\end{pmatrix}.
+\]
+Define $\mathsf L_y$ and $\mathsf L_z$ similarly. The spatial Laplacian on the box is
+\begin{equation}
+\mathsf L_\Omega=
+\mathsf L_x\otimes\Id_y\otimes\Id_z
++\Id_x\otimes\mathsf L_y\otimes\Id_z
++\Id_x\otimes\Id_y\otimes\mathsf L_z.
+\label{eq:kron-laplacian}
+\end{equation}
+The Kronecker product places an operator on one coordinate while leaving the other coordinates unchanged. This is the matrix version of taking $x$ derivatives while holding $y$ and $z$ fixed.
+
+Let $\mathsf D_E=\diag(D(E_0),\ldots,D(E_{m-1}))$. The spatial--energy diffusion generator is
+\begin{equation}
+\mathsf L_D=\mathsf L_\Omega\otimes\mathsf D_E.
+\label{eq:LD}
+\end{equation}
+For Model I, $\mathsf D_E=D_0\Id_E$. This large matrix is not the local diffusion tensor $\mathbf D$. It is the algebraic operator obtained after discretizing the PDE on the whole grid.
+
+The notation in DRAGON2 expresses a one-dimensional operator through its row coefficients:
+\begin{equation}
+(\mathsf L\vect n)_i=L_i n_{i-1}-C_i n_i+U_i n_{i+1}.
+\label{eq:LCU}
+\end{equation}
+Thus the lower, diagonal, and upper entries of $\mathsf L$ are $L_i,-C_i,U_i$. For constant diffusion, $L_i=U_i=D/h^2$ and $C_i=2D/h^2$. These coefficients have units of inverse time. They are calculated from the physical coefficients and the grid, rather than solved for as additional unknowns \cite{evoli2017}.
+
+\subsection{Deriving the Crank--Nicolson update}
+
+After discretizing the coordinates, a linear evolution has the form
+\[
+\frac{\dd\vect n}{\dd t}=\mathsf L\vect n+\vect q(t).
+\]
+The \vocab{Crank--Nicolson method} averages the rates at the old and new time levels \cite{crank1947,leveque2007}. For a substep of length $\tau$,
+\begin{equation}
+\frac{\vect n^{\mathrm{new}}-\vect n^{\mathrm{old}}}{\tau}
+=\frac12\mathsf L(\vect n^{\mathrm{new}}+\vect n^{\mathrm{old}})
++\frac12(\vect q^{\mathrm{new}}+\vect q^{\mathrm{old}}).
+\label{eq:CN}
+\end{equation}
+This follows by integrating the ODE over the substep and applying the trapezoidal rule in time. Rearranging gives
+\begin{equation}
+\boxed{
+\left(\Id-\frac\tau2\mathsf L\right)\vect n^{\mathrm{new}}
+=\left(\Id+\frac\tau2\mathsf L\right)\vect n^{\mathrm{old}}
++\frac\tau2(\vect q^{\mathrm{new}}+\vect q^{\mathrm{old}}).}
+\label{eq:CN-matrix}
+\end{equation}
+The new density occurs on both sides of Eq.~\eqref{eq:CN}; hence the method is implicit. For a linear problem, calculating the new state requires a linear solve.
+
+Using the row coefficients \eqref{eq:LCU}, the left-hand side has coefficients
+\[
+-\frac\tau2L_i,\qquad 1+\frac\tau2C_i,\qquad -\frac\tau2U_i.
+\]
+The old-time side has the corresponding coefficients $\tau L_i/2$, $1-\tau C_i/2$, and $\tau U_i/2$. These are precisely the matrix entries represented by the paper's general CN formula. The operator matrix and the CN solve matrix are different objects.
+
+For a diffusion substep, set
+\[
+\mathsf A_D(\tau)=\Id-\frac\tau2\mathsf L_D,
+\qquad
+\mathsf B_D(\tau)=\Id+\frac\tau2\mathsf L_D.
+\]
+When the source is handled separately, the update is
+\begin{equation}
+\mathsf A_D(\tau)\vect n^{\mathrm{new}}
+=\mathsf B_D(\tau)\vect n^{\mathrm{old}}.
+\label{eq:diffusion-step}
+\end{equation}
+The Dirichlet Laplacian is symmetric negative definite, and $D(E)>0$. Thus $\mathsf A_D$ is symmetric positive definite. This property will be useful for the DMRG linear solve.
+
+\subsection{Accuracy and the meaning of stability}
+
+For a fixed spatial discretization and a smooth solution, CN has local time error $O(\tau^3)$ and global time error $O(\tau^2)$. This statement concerns time approximation. It does not improve the order of an independently chosen spatial or energy discretization.
+
+To see a basic stability property, take a diffusion eigenmode with amplitude satisfying $a'=-\mu a$, $\mu>0$. CN gives
+\[
+a^{\mathrm{new}}=\frac{1-\mu\tau/2}{1+\mu\tau/2}a^{\mathrm{old}}.
+\]
+The amplification factor has absolute value at most one for every $\tau>0$. This establishes the familiar unconditional stability of CN for the standard linear diffusion problem. However, the factor is negative when $\mu\tau>2$. A stable calculation can therefore exhibit temporal sign oscillations if its time steps are too large. Stability alone does not guarantee accuracy or nonnegative particle densities.
+
+These statements apply to the diffusion subproblem. We will not assume that the full split cooling calculation inherits every property automatically. Its time error, boundary treatment, and particle balance must be checked with the transient benchmarks.
+
+\subsection{Deriving the improved cooling update in energy}
+
+DRAGON2 treats continuous losses by integrating between neighboring momentum points and using trapezoidal quadrature. The method is also described in the PICARD work \cite{evoli2017,kissmann2014}. We now construct its energy-coordinate counterpart directly from particle balance.
+
+At a fixed spatial point, the source-free cooling equation is
+\[
+\partial_tN=\partial_E(bN).
+\]
+Let $h_q^E=E_{q+1}-E_q$ and $b_q=b(E_q)$. Integrating exactly over one interval gives
+\begin{equation}
+\frac{\dd}{\dd t}\int_{E_q}^{E_{q+1}}N\,\dd E
+=b_{q+1}N_{q+1}-b_qN_q.
+\label{eq:cell-balance}
+\end{equation}
+The two terms are inflow from the higher-energy end and outflow through the lower-energy end.
+
+Approximate the interval population using
+\[
+\int_{E_q}^{E_{q+1}}N\,\dd E
+\approx\frac{h_q^E}{2}(N_q+N_{q+1}).
+\]
+Then apply CN averaging to the two endpoint fluxes. This gives
+\begin{align}
+\frac{h_q^E}{2\tau}
+\big[N_q^{\mathrm{new}}+N_{q+1}^{\mathrm{new}}
+-N_q^{\mathrm{old}}-N_{q+1}^{\mathrm{old}}\big]
+={}&\frac{b_{q+1}}2(N_{q+1}^{\mathrm{new}}+N_{q+1}^{\mathrm{old}})\notag\\
+&-\frac{b_q}2(N_q^{\mathrm{new}}+N_q^{\mathrm{old}}).
+\label{eq:cooling-before-rearrange}
+\end{align}
+Multiplying by $2\tau/h_q^E$ and collecting the new values gives
+\begin{equation}
+\boxed{\begin{aligned}
+(1+C_q^{E})N_q^{\mathrm{new}}
++(1-U_q^{E})N_{q+1}^{\mathrm{new}}
+={}&(1-C_q^{E})N_q^{\mathrm{old}}\\
+&+(1+U_q^{E})N_{q+1}^{\mathrm{old}}.
+\end{aligned}}
+\label{eq:cooling-update}
+\end{equation}
+where
+\begin{equation}
+\boxed{C_q^{E}=\frac{\tau b_q}{h_q^E},\qquad
+U_q^{E}=\frac{\tau b_{q+1}}{h_q^E}.}
+\label{eq:cooling-coefficients}
+\end{equation}
+For quadratic cooling these are $\tau b_0E_q^2/h_q^E$ and $\tau b_0E_{q+1}^2/h_q^E$. They are dimensionless and already contain the time-step length. The superscript $E$ distinguishes them from the inverse-time coefficients in Eq.~\eqref{eq:LCU}.
+
+The extra coefficient $1$ multiplying the neighboring value has a clear origin: we approximated the time derivative of an interval integral, which contains $N_q+N_{q+1}$. This differs from applying a pointwise time derivative at $E_q$ alone.
+
+Write Eq.~\eqref{eq:cooling-update} as
+\begin{equation}
+\mathsf A_C(\tau)\vect n^{\mathrm{new}}
+=\mathsf B_C(\tau)\vect n^{\mathrm{old}}.
+\label{eq:ACBC}
+\end{equation}
+For increasing energy, $\mathsf A_C$ has diagonal entries $1+C_q^E$ and upper-diagonal entries $1-U_q^E$. It is upper bidiagonal. Starting with the known value $N_m^{\mathrm{new}}=0$, solve successively toward lower energy. Each diagonal entry is positive because $b_q\geq0$, so this backward substitution is well defined.
+
+If a time-independent source is included inside this cooling solve, the paper's form adds $\tau(Q_q+Q_{q+1})$ to the right-hand side. The present experiments set $Q=0$, so no source contribution is applied.
+
+The interval quadrature and time averaging are second-order consistent for smooth solutions. The discretization also exposes a useful conservation check. Define
+\[
+M_E^n=\sum_{q=0}^{m-1}\frac{h_q^E}{2}(N_q^n+N_{q+1}^n),
+\qquad
+\overline N_q=\frac{N_q^{\mathrm{new}}+N_q^{\mathrm{old}}}{2}.
+\]
+Summing Eq.~\eqref{eq:cooling-before-rearrange} over all intervals makes the interior fluxes cancel:
+\begin{equation}
+M_E^{\mathrm{new}}-M_E^{\mathrm{old}}
+=\tau\big[b(E_{\max})\overline N_m-b(E_{\min})\overline N_0\big].
+\label{eq:discrete-cooling-balance}
+\end{equation}
+With no upper inflow, the change equals the lower-energy outflow. This is a discrete particle balance, not a requirement that particle number inside the interval remain constant.
+
+\subsection{Combining the substeps}
+
+DRAGON2 uses operator splitting to treat transport processes separately. In this project we adopt a symmetric sequence so that the splitting can retain second-order time consistency for smooth compatible data \cite{strang1968}. This is a chosen extension of the splitting idea, rather than a claim to reproduce every implementation detail of DRAGON2.
+
+With $Q=0$, one step has three operations:
+\begin{enumerate}
+\item Diffusion CN for duration $\Delta t/2$.
+\item The integrated cooling update for duration $\Delta t$.
+\item Diffusion CN for duration $\Delta t/2$.
+\end{enumerate}
+The composition approximates one physical interval $\Delta t$; its substep
+durations are not added as separate physical intervals. Models I and II omit
+the identity cooling operation. Both implementations use the same sequence.
+
+The need for symmetry can be seen from finite-dimensional operators $A$ and $B$. A sequential product generally differs from the evolution under $A+B$ at order $\Delta t^2$. A symmetric composition has the expansion
+\[
+e^{\Delta t A/2}e^{\Delta t B}e^{\Delta t A/2}
+=\Id+\Delta t(A+B)+\frac{\Delta t^2}{2}(A+B)^2+O(\Delta t^3).
+\]
+It therefore matches the combined evolution through second order. Replacing each subflow by a second-order consistent CN approximation preserves this order at a fixed grid, subject to the usual regularity and boundary-compatibility requirements. The actual implementation must still demonstrate the expected temporal convergence.
+
+For Models I and II the cooling operation is the identity. Keeping the common sequence is useful when checking the $b_0\to0$ limit. The same sequence is used in all implementations.
+

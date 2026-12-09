@@ -1,0 +1,43 @@
+# Local environments, caches, editor state, and operating-system files.
+.DS_Store
+__pycache__/
+*.py[cod]
+.cache/
+.venv/
+venv/
+.vscode/
+.env
+.env.*
+
+# Historical experiments and temporary document/rendering work.
+tmp/
+fine_grid_analysis/
+localized_analysis/
+dmrg_comparison/
+cosmic_ray_beamer/
+python_implementation/archive/
+python_implementation/results/
+python_implementation/results_memory_checked/
+python_implementation/results_current/job.json
+python_implementation/results_current/worker.json
+
+# Reproducible large numerical states; browser display data in docs/ are kept.
+*.npy
+*.npz
+*.pt
+*.mp4
+output/animation/
+output/analysis/
+output/cosmic_ray_report_source.zip
+
+# LaTeX intermediate files. The final report PDF is kept in output/pdf.
+cosmic_ray_report/build/
+*.aux
+*.log
+*.out
+*.toc
+*.blg
+*.bbl
+*.fls
+*.fdb_latexmk
+*.synctex.gz

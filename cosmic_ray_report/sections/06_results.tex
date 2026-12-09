@@ -1,0 +1,158 @@
+\section{Numerical Results}
+\label{sec:results}
+
+\subsection{A matched comparison}
+
+The experiments solve the three equations with each of the single-mode,
+multimode, and localized initial conditions from Section~3. All have $Q=0$.
+We compare four implementations: full-grid sparse LU, ordinary TT with
+Kronecker operators, ordinary TT with MPO operators, and QTT with quantized
+MPO operators. Thus the MPO column still represents a TT density.
+
+Spatial counts are even: $n=4,8,16,32,64,128$ interior points per axis, with
+$h=1/(n+1)$. The corresponding energy counts are $m=4n$, namely
+$m=16,32,64,128,256,512$. Energy nodes remain logarithmic,
+$E_q=10^{q/m}$. Every run uses $T=0.2$, 20 steps, and $\Delta t=0.01$.
+This holds time resolution fixed while refining the grid; it is not an
+isolated test of temporal order. All three initial conditions are run through
+$n=128$ for each tensor solver. Full-grid measurements stop at $n=16$
+to limit the memory needed for cached sparse factorizations. No full-grid
+timings are extrapolated at $n=32,64,$ or $128$.
+
+All coefficients and initial-condition constants are specified in Sections~2
+and 3; numerical tolerances are specified in Section~5. Each configuration
+runs in a fresh process with one numerical-library thread and float64
+arithmetic. These exploratory timings use one run per configuration, so small
+timing differences should not be interpreted as statistically established
+speedups. The saved JSON includes source hashes and software versions.
+
+\subsection{Error, runtime, and storage}
+
+Figures~\ref{fig:new-error}--\ref{fig:new-storage} compare the cases and models.
+Error means relative weighted $L^2$ error against the continuous reference;
+the localized reference is a converged sine-series evaluation. The tensor
+methods solve the same discrete equations, so their solution errors should
+nearly coincide with the full-grid error. Small algebraic residuals do not
+imply comparably small PDE errors.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=0.95\linewidth]{figures/error.pdf}
+\caption{Relative weighted $L^2$ error, in percent. Rows identify the initial
+condition; columns identify the PDE. Coincident curves indicate agreement
+of methods at a common discretization. Full-grid runs have three points;
+the tensor methods have six points in every panel.}
+\label{fig:new-error}
+\end{figure}
+\begin{figure}[!htbp]
+\centering\includegraphics[width=0.95\linewidth]{figures/runtime_s.pdf}
+\caption{Setup-plus-evolution runtime. QTT is a complete evolution solver,
+not post-processing compression. Timings exclude imports, reconstruction,
+reference evaluation, and plotting. Each point is one measured run.}
+\label{fig:new-time}
+\end{figure}
+\begin{figure}[!htbp]
+\centering\includegraphics[width=0.95\linewidth]{figures/storage_bytes.pdf}
+\caption{Storage of the final density, not total solver memory. Ordinary TT
+and TT/MPO can have the same state storage because changing the operator
+format does not necessarily change state ranks.}
+\label{fig:new-storage}
+\end{figure}
+\input{tables/current-results}
+
+On the finest localized grid, all three tensor implementations give the same
+PDE error to the reported precision: $0.0149\%$ for Model I and about
+$0.0155\%$ for Models II and III. This agreement is expected because the
+formats solve the same discrete equations; refining the grid, rather than
+changing the tensor format, reduces the discretization error.
+
+At $n=128$, QTT remains slower for the rank-three Model I problem:
+$11.941$ s, compared with $2.496$ s for TT/Kronecker and $1.871$ s for
+TT/MPO. The conclusion changes for the more strongly correlated Models II
+and III. For Model III, TT/Kronecker takes $33.874$ s, TT/MPO $28.573$ s,
+and QTT/MPO $14.294$ s. Thus QTT becomes the fastest implemented solver on
+this finest grid, by about a factor of two relative to ordinary TT/MPO.
+It does not yet provide lower state storage: Model III uses $180.0$ KiB in
+ordinary TT and $202.47$ KiB in QTT, with largest final ranks 9 and 48,
+respectively. The advantage therefore comes from replacing large physical
+dimensions by binary cores in the local operations, not from a smaller final
+state. These measurements describe the implemented algorithms, not an
+intrinsic ranking of all possible TT or QTT solvers.
+
+The single-mode and multimode extensions do not show the same runtime
+crossover: ordinary TT/MPO remains faster than QTT through $n=128$ in all
+three models. The QTT speed advantage observed here is specific to the
+localized, energy-dependent problems.
+
+
+\subsection{Interpreting ranks and memory}
+
+The single-mode problem is deliberately easy to compress. Multimode data
+add a few separation components. Localized data initially have rank one in
+ordinary TT, but their energy-dependent spreading can require additional
+space--energy correlations. QTT additionally resolves structure within each
+coordinate, so its ranks and number of cores differ from ordinary TT.
+A rank of six in the two formats is not a statement of equal storage.
+
+Peak process memory includes the Python libraries and solver workspace as
+well as the state. Full-grid sparse factorizations can dominate this quantity.
+TT also stores one-dimensional operator factors, and the current QTT cooling
+construction uses an $m\times m$ matrix. Consequently, final state compression
+ratios must not be presented as total process memory reductions. All runs
+measure peak process memory immediately after evolution, before dense
+reconstruction or reference evaluation. This corrects the earlier comparison,
+which included reconstruction at $n\leq32$ but excluded it on finer grids.
+Modal errors are evaluated by weighted TT contractions; localized errors are
+accumulated one energy slice at a time. The process peak is a high-water mark
+including library and allocator overhead, so it need not increase strictly
+with grid size.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=0.95\linewidth]{figures/peak_bytes.pdf}
+\caption{Peak process memory after evolution and before analytical reference
+evaluation or dense reconstruction, using the same measurement boundary at
+every resolution. It includes library and allocator overhead.}
+\end{figure}
+\begin{figure}[!htbp]
+\centering\includegraphics[width=0.95\linewidth]{figures/rank.pdf}
+\caption{Largest retained final state rank, rather than a proven minimum
+rank. MPO advances an ordinary TT state; QTT has more cores with binary indices.}
+\end{figure}
+
+\subsection{Spatial and energy slices}
+
+The physical illustrations use the common localized initial condition on
+$32^3\times128$ unknowns. The ordinary TT solution is plotted at $t=0.2$;
+these are dimensionless transport experiments, not a fit to Galactic data.
+The actual sampled observer coordinates and energies are printed on the
+plots. Multiplying spectra by $E^3$ makes changes relative to the initial
+power-law factor easier to see; it does not redefine the evolved density.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{figures/spatial_maps.pdf}
+\caption{Spatial slices through the localized profile. Within each energy
+row, all panels share a color scale. The first column is the initial state;
+the other columns show the three models at $t=0.2$. Zero spatial boundaries
+are included explicitly.}
+\end{figure}
+
+Model I spreads all energies with the same diffusion coefficient. Model II
+spreads higher-energy particles faster, which smooths the localized peak
+more strongly and permits faster escape at the boundary. Model III adds
+transport from higher to lower energy. Its spectral change cannot be
+interpreted as spatial escape alone: particles also move between energy bins.
+The continuous cooling front is
+$E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)=8.333\ldots$.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{figures/physical_slices.pdf}
+\caption{Spatial line slices, a local observer spectrum, and a spatially
+integrated spectrum for common initial data. A local decrease can reflect
+redistribution as well as escape; the integrated spectrum removes that
+particular dependence on observer location.}
+\end{figure}
+
+The close agreement between numerical formats establishes that the visible
+model differences are not primarily artifacts of choosing TT rather than a
+full array. The analytical comparison measures the remaining discretization
+error. General Galactic sources, spatially varying coefficients, and less
+separable data may give different tensor ranks and performance.

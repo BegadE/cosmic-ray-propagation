@@ -1,0 +1,26 @@
+November 22, 2026 revision
+
+Active scope: source-free single, multimode, and localized initial data.
+Removed the manufactured-source branch and its derivative test. Added the
+localized continuous reference to exact(), with numerical convergence checks.
+
+Even uniform spatial grids: n=8,16,32. Logarithmic energy grids are retained.
+A common dt=.01 and T=.2 isolate changes due to spatial/energy resolution.
+Four evolution backends: full, tt, mpo, qtt. QTT runs the complete evolution.
+No new dependencies; the lecture MPO contractions are implemented in PyTorch.
+The lecture dense local solve is extended with matrix-free CG for fine grids.
+
+A first QTT run at n=16 stagnated above residual tolerance with local/SVD
+thresholds of 1e-11. Increasing the rank cap or sweep count alone did not
+resolve it. Tightening internal thresholds to 1e-13 resolved the stagnation.
+The final experiment uses those thresholds for all tensor methods, a common
+rank cap 64, and the unchanged global residual tolerance 1e-9. Final results
+are a complete fresh run with the revised settings, not mixed old samples.
+
+Main metrics: relative weighted L2 reference error, setup+evolution time,
+final density bytes, peak process memory, final state ranks. No pointwise
+relative error or additional error tables. Algebraic checks remain tests.
+
+The report moves manufactured solutions and spectral methods to future work,
+along with reacceleration, winds, and true Galactic source spectra. The
+current model remains dimensionless and is not an observational calibration.

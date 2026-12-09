@@ -1,0 +1,37 @@
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{26mm}
+{\Large\textcolor{accent}{MATHEMATICAL PHYSICS}}\par
+\vspace{15mm}
+{\Huge\bfseries Cosmic-Ray Propagation\par}
+\vspace{5mm}
+{\LARGE with Finite Differences\par and Tensor Trains\par}
+\vspace{9mm}
+\rule{0.76\linewidth}{0.5pt}\par
+\vspace{7mm}
+{\large Three transport models and their analytical benchmarks}\par
+\vspace{24mm}
+{\Large Begad Elhouty}\par
+\vspace{3mm}
+{\large November 2026}\par
+\vfill
+\begin{minipage}{0.83\textwidth}
+\small
+This report develops the physical model, analytical reference solutions, and numerical methods, and presents Python experiments comparing accuracy, runtime, and memory across grid resolutions.
+\end{minipage}
+\vspace*{12mm}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\begin{abstract}
+The cosmic rays measured near the Earth have already undergone a long journey through magnetic fields, radiation, and interstellar matter. To understand their distribution, we must therefore study how particles propagate as well as how they are produced. In this report, we develop three increasingly detailed transport models: constant spatial diffusion, energy-dependent spatial diffusion, and diffusion coupled to continuous energy losses. We formulate the problems in a rectangular box with vanishing spatial boundary density and derive exact transient solutions for selected initial data. Single-mode, multimode, and localized initial states supply independent source-free references. We then derive finite-difference and Crank--Nicolson discretizations, including an energy-coordinate version of the improved loss treatment used in DRAGON2. Finally, we explain how the same discrete evolution can be represented in tensor-train form, with two-site DMRG used for the implicit diffusion solves. Numerical experiments compare the conventional and tensor-train solvers under grid refinement and compare Kronecker-product operators, matrix product operators, and quantized tensor trains. The presentation emphasizes the connection between physical particle balance, numerical approximation, and the distinction between discretization error and tensor approximation error.
+\end{abstract}
+\begin{multicols}{2}
+\footnotesize
+\setstretch{1.0}
+\tableofcontents
+\end{multicols}
+\clearpage
+\pagenumbering{arabic}

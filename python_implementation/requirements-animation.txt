@@ -1,0 +1,3 @@
+# Optional video encoder; unnecessary when ffmpeg is already on PATH.
+# numpy, scipy, torch and matplotlib remain in requirements.txt.
+imageio-ffmpeg==0.6.0
