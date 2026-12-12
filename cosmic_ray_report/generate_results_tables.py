@@ -39,7 +39,7 @@ def sample(case, model, method, n=128):
 
 
 def tables():
-    lines = [r'\begin{table}[!htbp]\centering\small',
+    lines = [r'\begin{table}[H]\centering\small',
              r'\renewcommand{\arraystretch}{1.12}',
              r'\caption{Finest-grid relative weighted $L^2$ error (percent), using TT/MPO at $n=128,m=512$. All tensor methods agree to the shown precision.}',
              r'\label{tab:summary-error}',
@@ -50,22 +50,27 @@ def tables():
         lines.append(NAMES[case] + ' & ' + ' & '.join(values) + r'\\')
     lines += [r'\bottomrule\end{tabular}\end{table}']
     (ROOT / 'tables/summary-errors.tex').write_text('\n'.join(lines) + '\n')
-    lines = [r'\begin{table}[!htbp]\centering\small',
-             r'\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}',
-             r'\caption{Finest-grid runtime and final density storage. Each timing is one measured setup-plus-evolution run. State storage excludes operators and workspaces.}',
-             r'\label{tab:summary-cost}',
-             r'\begin{tabular}{llrrrr}\toprule',
-             r' & & \multicolumn{2}{c}{Runtime (s)} & \multicolumn{2}{c}{Density (KiB)}\\',
-             r'\cmidrule(lr){3-4}\cmidrule(lr){5-6}',
-             r'Profile & Model & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule']
-    for i, case in enumerate(CASES):
-        if i:
-            lines.append(r'\addlinespace[3pt]')
-        for model, roman in ((1, 'I'), (2, 'II'), (3, 'III')):
-            a, b = sample(case, model, 'mpo'), sample(case, model, 'qtt')
-            lines.append(f"{NAMES[case] if model == 1 else ''} & {roman} & {a['runtime_s']:.2f} & {b['runtime_s']:.2f} & {a['storage_bytes']/1024:.2f} & {b['storage_bytes']/1024:.2f}" + r'\\')
-    lines += [r'\bottomrule\end{tabular}\end{table}']
-    (ROOT / 'tables/current-results.tex').write_text('\n'.join(lines) + '\n')
+    for metric, filename, label, caption, unit, scale in (
+        ('runtime_s', 'current-results', 'summary-cost',
+         'Finest-grid setup-plus-evolution runtime. Each timing is one measured run at $n=128,m=512$.', 's', 1),
+        ('storage_bytes', 'summary-storage', 'summary-storage',
+         'Finest-grid final density storage at $n=128,m=512$, excluding operators and workspaces.', 'KiB', 1/1024),
+    ):
+        lines = [r'\begin{table}[H]\centering\small',
+                 r'\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}',
+                 r'\caption{' + caption + '}',
+                 r'\label{tab:' + label + '}',
+                 r'\begin{tabular}{lrrrrrr}\toprule',
+                 r' & \multicolumn{2}{c}{Model I (' + unit + r')} & \multicolumn{2}{c}{Model II (' + unit + r')} & \multicolumn{2}{c}{Model III (' + unit + r')}\\',
+                 r'\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}',
+                 r'Profile & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule']
+        for case in CASES:
+            values = [f"{sample(case, model, method)[metric]*scale:.2f}"
+                      for model in (1, 2, 3) for method in ('mpo', 'qtt')]
+            lines.append(NAMES[case] + ' & ' + ' & '.join(values) + r'\\')
+        lines += [r'\bottomrule\end{tabular}\end{table}']
+        (ROOT / ('tables/' + filename + '.tex')).write_text('\n'.join(lines) + '\n')
+
 
 
 def figures():

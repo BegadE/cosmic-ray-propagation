@@ -1,0 +1,12 @@
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\caption{Finest-grid final density storage at $n=128,m=512$, excluding operators and workspaces.}
+\label{tab:summary-storage}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{Model I (KiB)} & \multicolumn{2}{c}{Model II (KiB)} & \multicolumn{2}{c}{Model III (KiB)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Profile & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
+Single mode & 7.00 & 3.23 & 7.00 & 3.23 & 7.00 & 4.83\\
+Multimode & 29.00 & 12.19 & 29.00 & 11.95 & 29.00 & 14.17\\
+Localized & 19.00 & 27.22 & 180.00 & 202.34 & 180.00 & 202.47\\
+\bottomrule\end{tabular}\end{table}

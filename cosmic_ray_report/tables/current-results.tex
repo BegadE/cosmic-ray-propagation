@@ -1,20 +1,12 @@
-\begin{table}[!htbp]\centering\small
+\begin{table}[H]\centering\small
 \renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
-\caption{Finest-grid runtime and final density storage. Each timing is one measured setup-plus-evolution run. State storage excludes operators and workspaces.}
+\caption{Finest-grid setup-plus-evolution runtime. Each timing is one measured run at $n=128,m=512$.}
 \label{tab:summary-cost}
-\begin{tabular}{llrrrr}\toprule
- & & \multicolumn{2}{c}{Runtime (s)} & \multicolumn{2}{c}{Density (KiB)}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Profile & Model & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
-Single mode & I & 0.68 & 10.34 & 7.00 & 3.23\\
- & II & 1.03 & 10.50 & 7.00 & 3.23\\
- & III & 1.10 & 10.81 & 7.00 & 4.83\\
-\addlinespace[3pt]
-Multimode & I & 2.00 & 10.85 & 29.00 & 12.19\\
- & II & 3.27 & 10.95 & 29.00 & 11.95\\
- & III & 3.30 & 11.21 & 29.00 & 14.17\\
-\addlinespace[3pt]
-Localized & I & 1.87 & 11.94 & 19.00 & 27.22\\
- & II & 28.68 & 14.18 & 180.00 & 202.34\\
- & III & 28.57 & 14.29 & 180.00 & 202.47\\
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{Model I (s)} & \multicolumn{2}{c}{Model II (s)} & \multicolumn{2}{c}{Model III (s)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Profile & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
+Single mode & 0.68 & 10.34 & 1.03 & 10.50 & 1.10 & 10.81\\
+Multimode & 2.00 & 10.85 & 3.27 & 10.95 & 3.30 & 11.21\\
+Localized & 1.87 & 11.94 & 28.68 & 14.18 & 28.57 & 14.29\\
 \bottomrule\end{tabular}\end{table}

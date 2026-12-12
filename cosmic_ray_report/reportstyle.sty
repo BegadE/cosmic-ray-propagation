@@ -10,7 +10,7 @@
 \RequirePackage{enumitem,fancyhdr,microtype}
 \RequirePackage{caption}
 \RequirePackage{multicol}
-\RequirePackage{titlesec,needspace,placeins}
+\RequirePackage{titlesec,needspace,placeins,flafter,float}
 \captionsetup{font=small,labelfont=bf}
 \RequirePackage[numbers,square,sort]{natbib}
 \bibpunct{[}{]}{], [}{n}{}{,}
@@ -31,6 +31,8 @@
 \titleformat*{\section}{\LARGE\bfseries\sffamily}
 \titleformat{\subsection}{\Large\bfseries\sffamily\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}{\thesubsection}{0.4cm}{}
 \newcommand{\readingnote}[2]{\par\addvspace{4pt}{\small\textbf{#1}\ #2\par}\addvspace{4pt}}
+% Keep each float after its first mention and inside its subsection.
+\AddToHook{cmd/subsection/before}{\FloatBarrier}
 \newcommand{\sectionstart}{\FloatBarrier\Needspace{9\baselineskip}}
 \setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
 \setlength{\floatsep}{8pt plus 2pt minus 2pt}

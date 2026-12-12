@@ -1259,16 +1259,9 @@ compares the finest-grid errors across all profiles. The localized Model III
 value, $0.015510\%$, is about $1.55\times10^{-4}$ as a relative fraction;
 it should not be confused with the $10^{-9}$ algebraic residual target.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{error.pdf}
-\caption{Relative weighted error against the continuous finite-box references.
-Full-grid methods have three measured resolutions; tensor methods have six.
-The localized reference is a converged analytical sine series.}
-\label{fig:new-error}
-\end{figure}
 
 % Source: tables/summary-errors.tex
-\begin{table}[!htbp]\centering\small
+\begin{table}[H]\centering\small
 \renewcommand{\arraystretch}{1.12}
 \caption{Finest-grid relative weighted $L^2$ error (percent), using TT/MPO at $n=128,m=512$. All tensor methods agree to the shown precision.}
 \label{tab:summary-error}
@@ -1279,6 +1272,14 @@ Multimode & 0.000328 & 0.000357 & 0.000399\\
 Localized & 0.014865 & 0.015456 & 0.015510\\
 \bottomrule\end{tabular}\end{table}
 
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{error.pdf}
+\caption{Relative weighted error against the continuous finite-box references.
+Full-grid methods have three measured resolutions; tensor methods have six.
+The localized reference is a converged analytical sine series.}
+\label{fig:new-error}
+\end{figure}
 \FloatBarrier
 
 \subsection{Runtime}
@@ -1290,41 +1291,34 @@ multimode problem, and for localized Model I. For localized Models II and III,
 QTT takes about half the TT/MPO time on the finest grid. In Model III the
 measured times are $28.57$ s for TT/MPO and $14.29$ s for QTT/MPO.
 
-\begin{figure}[!htbp]
+
+% Source: tables/current-results.tex
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\caption{Finest-grid setup-plus-evolution runtime. Each timing is one measured run at $n=128,m=512$.}
+\label{tab:summary-cost}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{Model I (s)} & \multicolumn{2}{c}{Model II (s)} & \multicolumn{2}{c}{Model III (s)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Profile & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
+Single mode & 0.68 & 10.34 & 1.03 & 10.50 & 1.10 & 10.81\\
+Multimode & 2.00 & 10.85 & 3.27 & 10.95 & 3.30 & 11.21\\
+Localized & 1.87 & 11.94 & 28.68 & 14.18 & 28.57 & 14.29\\
+\bottomrule\end{tabular}\end{table}
+
+
+\begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{runtime_s.pdf}
 \caption{Measured setup-plus-evolution time. Imports, final reconstruction,
 reference evaluation, and plotting are excluded. Each point is one run.}
 \label{fig:new-time}
 \end{figure}
-
-% Source: tables/current-results.tex
-\begin{table}[!htbp]\centering\small
-\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
-\caption{Finest-grid runtime and final density storage. Each timing is one measured setup-plus-evolution run. State storage excludes operators and workspaces.}
-\label{tab:summary-cost}
-\begin{tabular}{llrrrr}\toprule
- & & \multicolumn{2}{c}{Runtime (s)} & \multicolumn{2}{c}{Density (KiB)}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Profile & Model & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
-Single mode & I & 0.68 & 10.34 & 7.00 & 3.23\\
- & II & 1.03 & 10.50 & 7.00 & 3.23\\
- & III & 1.10 & 10.81 & 7.00 & 4.83\\
-\addlinespace[3pt]
-Multimode & I & 2.00 & 10.85 & 29.00 & 12.19\\
- & II & 3.27 & 10.95 & 29.00 & 11.95\\
- & III & 3.30 & 11.21 & 29.00 & 14.17\\
-\addlinespace[3pt]
-Localized & I & 1.87 & 11.94 & 19.00 & 27.22\\
- & II & 28.68 & 14.18 & 180.00 & 202.34\\
- & III & 28.57 & 14.29 & 180.00 & 202.47\\
-\bottomrule\end{tabular}\end{table}
-
 \FloatBarrier
 
 \subsection{Final density storage}
 
-The storage comparison in Figure~\ref{fig:new-storage} tells a different
-story. At $n=128$, ordinary TT stores the single-mode and multimode densities
+Figure~\ref{fig:new-storage} and Table~\ref{tab:summary-storage} compare
+final density storage. At $n=128$, ordinary TT stores the single-mode and multimode densities
 in $7$ and $29$ KiB. QTT reduces these to $3.23$--$4.83$ and
 $11.95$--$14.17$ KiB, respectively, yet takes longer to evolve them. For the
 localized Model III problem, QTT is faster while its final state is larger:
@@ -1333,7 +1327,23 @@ solve dimensions and contraction costs; state size alone cannot explain or
 predict runtime. These timings do not isolate which operation causes the
 crossover, so a causal performance claim would require profiling.
 
-\begin{figure}[!htbp]
+
+% Source: tables/summary-storage.tex
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\caption{Finest-grid final density storage at $n=128,m=512$, excluding operators and workspaces.}
+\label{tab:summary-storage}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{Model I (KiB)} & \multicolumn{2}{c}{Model II (KiB)} & \multicolumn{2}{c}{Model III (KiB)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Profile & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
+Single mode & 7.00 & 3.23 & 7.00 & 3.23 & 7.00 & 4.83\\
+Multimode & 29.00 & 12.19 & 29.00 & 11.95 & 29.00 & 14.17\\
+Localized & 19.00 & 27.22 & 180.00 & 202.34 & 180.00 & 202.47\\
+\bottomrule\end{tabular}\end{table}
+
+
+\begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{storage_bytes.pdf}
 \caption{Final density storage, excluding operators and workspaces.
 TT/Kronecker and TT/MPO coincide because they retain the same state ranks.
@@ -1353,6 +1363,8 @@ three components remain independent across the other cuts. Spatial sine
 modes form invariant subspaces of both the continuous and exact-arithmetic
 discrete evolutions, explaining these small modal ranks.
 
+
+
 The localized initial state also has ordinary rank one. Continuous constant
 diffusion preserves its product of one-dimensional spatial factors, but the
 combined spatial CN update generally does not. In the discrete sine basis,
@@ -1370,14 +1382,15 @@ also acquire space--energy correlations through energy-dependent diffusion.
 Energy-only cooling cannot increase exact ordinary TT ranks by itself,
 as proved in Section~\ref{sec:tensors}.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{rank.pdf}
+
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{rank.pdf}
 \caption{Largest retained final state rank. TT/MPO uses an ordinary TT state;
 QTT has additional cuts within coordinates. The plotted values are solver
 storage ranks at the stated tolerances, rather than proven minimum ranks.}
 \label{fig:new-rank}
 \end{figure}
-\FloatBarrier
 
 QTT resolves structure within each coordinate as well as between coordinates.
 A sampled sine has binary ranks at most two. On the logarithmic energy grid,
@@ -1404,8 +1417,8 @@ The high-water mark includes allocator overhead and need not rise strictly
 with grid size. Figure~\ref{fig:new-peak} should therefore be read separately
 from density storage and rank.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{peak_bytes.pdf}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{peak_bytes.pdf}
 \caption{Peak resident process memory with a common measurement boundary.
 Final density storage is only one contribution. Full-grid LU stops at $n=16$;
 no larger-grid memory values are inferred.}
@@ -1430,27 +1443,29 @@ bins. The sampled observer coordinates and energies are printed on the plots;
 $E^3$ weighting reveals deviations from the initial power-law factor without
 redefining the density.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{spatial_maps.pdf}
+The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
+=8.333\ldots$. Spatial escape and cooling below $E=1$ reduce particle number
+inside the modeled spatial--energy region. Neither represents destruction
+of a particle by cooling.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{spatial_maps.pdf}
 \caption{Localized spatial slices. Within each energy row, the initial state
 and all three evolved models share one color scale. Zero spatial boundary
 values are included. These dimensionless examples are not Galactic fits.}
 \label{fig:spatial-maps}
 \end{figure}
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{physical_slices.pdf}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{physical_slices.pdf}
 \caption{Spatial line slices, a local observer spectrum, and the spatially
 integrated spectrum. A local density change can reflect redistribution as
 well as escape. Spatial integration removes the choice of observer location,
 but cooling still moves particles between energy bins.}
 \label{fig:physical-slices}
 \end{figure}
-
-The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
-=8.333\ldots$. Spatial escape and cooling below $E=1$ reduce particle number
-inside the modeled spatial--energy region. Neither represents destruction
-of a particle by cooling.
+\end{minipage}
 
 \subsection{Web-app production and publication}
 The Propagation Lab turns the numerical project into a static, interactive
@@ -1511,22 +1526,21 @@ convergence to be measured independently.}
 
 \subsection{Convergence, conservation, and solver verification}
 
-The next experiment should refine $\Delta t$ at fixed spatial and energy
-grids, then refine space and energy separately. This would distinguish time,
-splitting, spatial, and energy errors more clearly. Time histories of the
-particle-balance defect and minimum density would test conservation and
-nonnegativity beyond final $L^2$ error. Repeated timings and operation-level
-profiling would assess variability and explain the observed QTT crossover.
-These checks are proposed work, not additional completed experiments.
+Refine $\Delta t$ at fixed spatial and energy grids, then refine space and
+energy separately to isolate temporal, splitting, spatial, and energy errors.
+Record particle-balance defects and minimum-density histories to check
+conservation and nonnegativity. Repeat timings and profile operations to
+measure variability and explain the QTT crossover. These checks remain
+future work.
 
-A manufactured-source test can prescribe a smooth boundary-compatible $N_*$
-and derive
+A manufactured-source test prescribes a smooth, boundary-compatible $N_*$
+and derives
 \[
 Q_*=\partial_tN_*-D(E)\nabla^2N_*-\partial_E(bN_*).
 \]
-Independent differentiation then checks source handling
-\cite{salari2000}. Such model-dependent sources verify algorithms; they
-should not be used to compare physical predictions under common injection.
+Independent differentiation checks source handling \cite{salari2000}.
+Model-dependent sources verify algorithms; physical comparisons require
+common injection.
 
 A sine spectral solver would retain the box eigenfunctions as the numerical
 spatial basis \cite{trefethen2000}. Each coefficient would satisfy
@@ -1540,18 +1554,17 @@ the continuous reference.
 
 \subsection{Galactic transport extensions}
 
-A calibrated model needs dimensional scales, a particle species, an injection
-spectrum, and a Galactic source distribution. Multiple localized sources,
-a disk population, or spatially varying diffusion would test compression
-beyond the current product initial states. Galactic winds add convection and
-adiabatic energy changes; reacceleration adds diffusion in momentum or
-energy. Their Jacobians, boundary conditions, and tensor ranks must be
-checked before combination \cite{strong2007,evoli2017}. Observer predictions
-could then be compared with measurements, distinguishing differential density
-from flux and accounting for the included transport processes.
+A calibrated Galactic model needs dimensional scales, a particle species,
+an injection spectrum, and a source distribution. Multiple localized sources,
+a disk population, and spatially varying diffusion would test compression
+beyond product initial states. Winds add convection and adiabatic energy
+changes; reacceleration adds momentum or energy diffusion. Their Jacobians,
+boundary conditions, and tensor ranks require verification
+\cite{strong2007,evoli2017}. Comparisons with observations must distinguish
+differential density from flux and account for the included processes.
 
 \FloatBarrier
-\clearpage
+\Needspace{8\baselineskip}
 \bibliographystyle{unsrtnat}
 \begingroup
 \small

@@ -26,22 +26,21 @@ convergence to be measured independently.}
 
 \subsection{Convergence, conservation, and solver verification}
 
-The next experiment should refine $\Delta t$ at fixed spatial and energy
-grids, then refine space and energy separately. This would distinguish time,
-splitting, spatial, and energy errors more clearly. Time histories of the
-particle-balance defect and minimum density would test conservation and
-nonnegativity beyond final $L^2$ error. Repeated timings and operation-level
-profiling would assess variability and explain the observed QTT crossover.
-These checks are proposed work, not additional completed experiments.
+Refine $\Delta t$ at fixed spatial and energy grids, then refine space and
+energy separately to isolate temporal, splitting, spatial, and energy errors.
+Record particle-balance defects and minimum-density histories to check
+conservation and nonnegativity. Repeat timings and profile operations to
+measure variability and explain the QTT crossover. These checks remain
+future work.
 
-A manufactured-source test can prescribe a smooth boundary-compatible $N_*$
-and derive
+A manufactured-source test prescribes a smooth, boundary-compatible $N_*$
+and derives
 \[
 Q_*=\partial_tN_*-D(E)\nabla^2N_*-\partial_E(bN_*).
 \]
-Independent differentiation then checks source handling
-\cite{salari2000}. Such model-dependent sources verify algorithms; they
-should not be used to compare physical predictions under common injection.
+Independent differentiation checks source handling \cite{salari2000}.
+Model-dependent sources verify algorithms; physical comparisons require
+common injection.
 
 A sine spectral solver would retain the box eigenfunctions as the numerical
 spatial basis \cite{trefethen2000}. Each coefficient would satisfy
@@ -55,12 +54,11 @@ the continuous reference.
 
 \subsection{Galactic transport extensions}
 
-A calibrated model needs dimensional scales, a particle species, an injection
-spectrum, and a Galactic source distribution. Multiple localized sources,
-a disk population, or spatially varying diffusion would test compression
-beyond the current product initial states. Galactic winds add convection and
-adiabatic energy changes; reacceleration adds diffusion in momentum or
-energy. Their Jacobians, boundary conditions, and tensor ranks must be
-checked before combination \cite{strong2007,evoli2017}. Observer predictions
-could then be compared with measurements, distinguishing differential density
-from flux and accounting for the included transport processes.
+A calibrated Galactic model needs dimensional scales, a particle species,
+an injection spectrum, and a source distribution. Multiple localized sources,
+a disk population, and spatially varying diffusion would test compression
+beyond product initial states. Winds add convection and adiabatic energy
+changes; reacceleration adds momentum or energy diffusion. Their Jacobians,
+boundary conditions, and tensor ranks require verification
+\cite{strong2007,evoli2017}. Comparisons with observations must distinguish
+differential density from flux and account for the included processes.

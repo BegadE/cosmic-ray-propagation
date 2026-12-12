@@ -40,14 +40,15 @@ compares the finest-grid errors across all profiles. The localized Model III
 value, $0.015510\%$, is about $1.55\times10^{-4}$ as a relative fraction;
 it should not be confused with the $10^{-9}$ algebraic residual target.
 
-\begin{figure}[!htbp]
+\input{tables/summary-errors}
+
+\begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{figures/error.pdf}
 \caption{Relative weighted error against the continuous finite-box references.
 Full-grid methods have three measured resolutions; tensor methods have six.
 The localized reference is a converged analytical sine series.}
 \label{fig:new-error}
 \end{figure}
-\input{tables/summary-errors}
 \FloatBarrier
 
 \subsection{Runtime}
@@ -59,19 +60,20 @@ multimode problem, and for localized Model I. For localized Models II and III,
 QTT takes about half the TT/MPO time on the finest grid. In Model III the
 measured times are $28.57$ s for TT/MPO and $14.29$ s for QTT/MPO.
 
-\begin{figure}[!htbp]
+\input{tables/current-results}
+
+\begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{figures/runtime_s.pdf}
 \caption{Measured setup-plus-evolution time. Imports, final reconstruction,
 reference evaluation, and plotting are excluded. Each point is one run.}
 \label{fig:new-time}
 \end{figure}
-\input{tables/current-results}
 \FloatBarrier
 
 \subsection{Final density storage}
 
-The storage comparison in Figure~\ref{fig:new-storage} tells a different
-story. At $n=128$, ordinary TT stores the single-mode and multimode densities
+Figure~\ref{fig:new-storage} and Table~\ref{tab:summary-storage} compare
+final density storage. At $n=128$, ordinary TT stores the single-mode and multimode densities
 in $7$ and $29$ KiB. QTT reduces these to $3.23$--$4.83$ and
 $11.95$--$14.17$ KiB, respectively, yet takes longer to evolve them. For the
 localized Model III problem, QTT is faster while its final state is larger:
@@ -80,7 +82,9 @@ solve dimensions and contraction costs; state size alone cannot explain or
 predict runtime. These timings do not isolate which operation causes the
 crossover, so a causal performance claim would require profiling.
 
-\begin{figure}[!htbp]
+\input{tables/summary-storage}
+
+\begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{figures/storage_bytes.pdf}
 \caption{Final density storage, excluding operators and workspaces.
 TT/Kronecker and TT/MPO coincide because they retain the same state ranks.
@@ -100,6 +104,8 @@ three components remain independent across the other cuts. Spatial sine
 modes form invariant subspaces of both the continuous and exact-arithmetic
 discrete evolutions, explaining these small modal ranks.
 
+
+
 The localized initial state also has ordinary rank one. Continuous constant
 diffusion preserves its product of one-dimensional spatial factors, but the
 combined spatial CN update generally does not. In the discrete sine basis,
@@ -117,14 +123,15 @@ also acquire space--energy correlations through energy-dependent diffusion.
 Energy-only cooling cannot increase exact ordinary TT ranks by itself,
 as proved in Section~\ref{sec:tensors}.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{figures/rank.pdf}
+
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{figures/rank.pdf}
 \caption{Largest retained final state rank. TT/MPO uses an ordinary TT state;
 QTT has additional cuts within coordinates. The plotted values are solver
 storage ranks at the stated tolerances, rather than proven minimum ranks.}
 \label{fig:new-rank}
 \end{figure}
-\FloatBarrier
 
 QTT resolves structure within each coordinate as well as between coordinates.
 A sampled sine has binary ranks at most two. On the logarithmic energy grid,
@@ -151,8 +158,8 @@ The high-water mark includes allocator overhead and need not rise strictly
 with grid size. Figure~\ref{fig:new-peak} should therefore be read separately
 from density storage and rank.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{figures/peak_bytes.pdf}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{figures/peak_bytes.pdf}
 \caption{Peak resident process memory with a common measurement boundary.
 Final density storage is only one contribution. Full-grid LU stops at $n=16$;
 no larger-grid memory values are inferred.}
@@ -177,27 +184,29 @@ bins. The sampled observer coordinates and energies are printed on the plots;
 $E^3$ weighting reveals deviations from the initial power-law factor without
 redefining the density.
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{figures/spatial_maps.pdf}
+The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
+=8.333\ldots$. Spatial escape and cooling below $E=1$ reduce particle number
+inside the modeled spatial--energy region. Neither represents destruction
+of a particle by cooling.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{figures/spatial_maps.pdf}
 \caption{Localized spatial slices. Within each energy row, the initial state
 and all three evolved models share one color scale. Zero spatial boundary
 values are included. These dimensionless examples are not Galactic fits.}
 \label{fig:spatial-maps}
 \end{figure}
 
-\begin{figure}[!htbp]
-\centering\includegraphics[width=\linewidth]{figures/physical_slices.pdf}
+\begin{figure}[H]
+\centering\includegraphics[width=0.90\linewidth]{figures/physical_slices.pdf}
 \caption{Spatial line slices, a local observer spectrum, and the spatially
 integrated spectrum. A local density change can reflect redistribution as
 well as escape. Spatial integration removes the choice of observer location,
 but cooling still moves particles between energy bins.}
 \label{fig:physical-slices}
 \end{figure}
-
-The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
-=8.333\ldots$. Spatial escape and cooling below $E=1$ reduce particle number
-inside the modeled spatial--energy region. Neither represents destruction
-of a particle by cooling.
+\end{minipage}
 
 \subsection{Web-app production and publication}
 The Propagation Lab turns the numerical project into a static, interactive
