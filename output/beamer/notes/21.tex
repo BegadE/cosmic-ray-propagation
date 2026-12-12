@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 35 seconds.
+\item The spatial matrix sums the three coordinate second differences. Each identity factor leaves the other coordinate indices unchanged. The later tensor section will change how these same products are stored.
+\item Vectorization is indexing: list all energies at a spatial point before moving to the next spatial point. The complete vector has n cubed times m entries, although a tensor solver can represent it without materializing the full vector.
+\item The diffusion matrix couples spatial neighbors at the same energy, with no transfer between energies. Models I and II contain no energy derivative and require no energy inflow condition. The shared grid stores m energy samples; the prescribed upper endpoint is excluded when cooling is introduced.
+\item Time is continuous at this stage. The PDE has become a system of ordinary differential equations.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\end{itemize}}

@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item The solved merged pair may need a different shared rank. Reshape it as a matrix, apply singular value decomposition and retain enough singular values to meet the local truncation rule subject to the rank cap.
+\item For a forward sweep, reshape U into the left core and Sigma V transpose into the right core. For a backward sweep, absorb Sigma into the left core instead. This maintains the appropriate orthogonality for moving the active pair.
+\item Two-site optimization allows the shared rank to change. A plain fixed-rank one-site sweep cannot increase its ranks.
+\item After a complete forward-and-backward sweep, calculate the global relative residual of A u equals f using the full operator representation. Continue until the residual is at most 1e-9.
+\item A zero right-hand side gives a zero solution directly. The implementation reports failure if the sweep or rank limits prevent convergence.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\end{itemize}}

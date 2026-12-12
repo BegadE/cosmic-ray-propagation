@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Begin with the ordinary MPOs for the same A and B diffusion matrices. Split both the input and output coordinate indices into bits.
+\item Pair corresponding output and input bits before the SVD. Each paired mode has size four, and the resulting binary MPO core is reshaped to left bond by two outputs by two inputs by right bond.
+\item The operator quantization uses local relative tolerance 1e-13. The mathematical target is unchanged; the numerical operator has a controlled approximation from SVD truncation.
+\item Apply the binary B MPO to the current binary TT state using the same input-index contraction as the ordinary MPO method. This produces the binary right-hand-side train.
+\item Additional cuts inside each coordinate can require operator bonds larger than the ordinary MPO bond dimension of two.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\end{itemize}}

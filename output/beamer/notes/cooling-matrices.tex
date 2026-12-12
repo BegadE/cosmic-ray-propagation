@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item Every matrix row corresponds to one interval. M converts nodal density values into approximate interval populations; its two nonzero row entries are the half-width weights.
+\item K converts density values into interval population rates. The negative diagonal is lower-end outflow and the positive upper entry is higher-end inflow.
+\item Beta q means b evaluated at energy node q, avoiding confusion with the constant b zero in the quadratic loss law.
+\item The upper node has N equal to zero at all times and every spatial point. It contributes no unknown column and no forcing term. The lower density is calculated, rather than prescribed.
+\item Because the grid is fixed, differentiating the population relation gives M times the density derivative equals K times density. No time-step factor has appeared.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Shared cooling implementation: \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\end{itemize}}

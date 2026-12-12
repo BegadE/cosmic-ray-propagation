@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item The single spatial eigenmode has exact ordinary TT ranks $(1,1,1)$ for all three models.
+\item QTT ranks also measure cuts inside each coordinate. Its maximum rank therefore answers a different question from an ordinary TT rank.
+\item Model III retains more binary rank in this run. Operator ranks, exact solution ranks and stored state ranks must be distinguished.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=single, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

@@ -1,12 +1,17 @@
 \section{Introduction}
 
-A cosmic ray detected near the Earth carries information about both its source and its journey. A particle may have been accelerated far from us, scattered many times by irregularities in the Galactic magnetic field, and lost part of its energy before reaching a detector. Consequently, the spectrum that we measure is not simply the spectrum that the source produced. To connect the two, we need a mathematical model of propagation.
+A cosmic ray detected near Earth carries information about its source and its
+journey through magnetic fields, radiation, and interstellar matter. The
+measured spectrum therefore differs from the source spectrum. Cosmic rays
+are mainly energetic nuclei, with smaller electron and positron components;
+supernova remnants are important candidate Galactic accelerators
+\cite{strong2007,blasi2013}. Here we study propagation after acceleration.
 
-Cosmic rays consist mainly of energetic atomic nuclei, with electrons, positrons, and other particles forming smaller components. Supernova remnants are important candidate accelerators of Galactic cosmic rays, while other source populations and acceleration mechanisms may also contribute \cite{strong2007,blasi2013}. The detailed astrophysical origin of every component is beyond the scope of this report. Our interest is in the transport problem that begins once particles have entered the interstellar medium.
-
-Charged particles respond to magnetic fields. In an irregular magnetic environment, their microscopic motion can be complicated even when the large-scale distribution evolves smoothly. Following each trajectory would require detailed information about the field and the scattering process. A transport equation offers a different description: we study the average particle density and the rates at which particles move, change energy, enter the population, and leave it.
-
-Our goal is to develop this description carefully, then study how it can be solved numerically. We begin with constant diffusion, introduce an energy-dependent diffusion coefficient, and finally add continuous cooling. This progression allows us to identify what each new term changes before combining the processes. It also gives us a sequence of problems on which to check a numerical method.
+Repeated magnetic scattering motivates an averaged transport equation rather
+than a calculation of every trajectory. We progressively introduce constant
+diffusion, energy-dependent diffusion, and continuous cooling. Our numerical
+question is whether a compressed density can reproduce the same discrete
+evolution as a full array, and at what computational cost.
 
 \subsection{From particle motion to a transport equation}
 
@@ -18,7 +23,7 @@ The \vocab{differential particle density} $\psi_i(\mathbf x,p,t)$ is defined so 
 is the number of particles of species $i$ in a small spatial volume $\dd V$, with momentum magnitude between $p$ and $p+\dd p$.
 \end{definition}
 
-The variable $p$ is a magnitude, rather than a three-component momentum vector. The dependence on particle direction has already been averaged in this description. Spatial anisotropy can nevertheless remain in the way the averaged particles diffuse.
+Here $p$ is momentum magnitude; particle direction has been averaged out. The spatial diffusion tensor can still describe anisotropic transport.
 
 A standard Galactic transport model can be written in the time-evolution form
 \begin{align}
@@ -36,28 +41,17 @@ Here $\mathbf D_i$ is the spatial diffusion tensor, $\mathbf v_w$ is a wind velo
 
 Each term has a distinct role. Spatial diffusion spreads particles through the Galaxy. Advection carries them with a bulk flow. Momentum diffusion redistributes them through random momentum changes and can produce reacceleration. Continuous losses move them toward lower momentum. A compressing or expanding wind can also change their momentum through the term involving $\nabla\cdot\mathbf v_w$.
 
-Equation \eqref{eq:general-transport} is a model for the averaged density. Its coefficients summarize physical information that must be supplied separately. In particular, solving the transport equation does not simultaneously determine the magnetic turbulence from which its diffusion coefficients arise.
+The coefficients are prescribed inputs: solving for the averaged density does not also determine the magnetic turbulence that produces diffusion.
 
 \subsection{What the diffusion current represents}
 
-The spatial diffusion term is easiest to understand through a particle current. For one species, suppress the species index and write
+For one species, suppress its index and define the diffusion current
 \begin{equation}
 \mathbf J_{\mathrm{diff}}=-\mathbf D\nabla\psi.
 \label{eq:fick}
 \end{equation}
-The gradient $\nabla\psi$ is a vector. The diffusion tensor $\mathbf D$ is represented by a matrix at each position and momentum, and $\mathbf J_{\mathrm{diff}}$ is the resulting flux vector. Its component in a direction measures net particle flow through an area perpendicular to that direction, per unit time and momentum.
+The physical diffusion tensor $\mathbf D$ maps the density gradient to a flux vector: particle flow per area, time, and momentum. It is distinct from the array tensors introduced later.
 
-For example, in Cartesian coordinates,
-\[
-\begin{pmatrix}J_x\\J_y\\J_z\end{pmatrix}
-=-
-\begin{pmatrix}
-D_{xx}&D_{xy}&D_{xz}\\
-D_{yx}&D_{yy}&D_{yz}\\
-D_{zx}&D_{zy}&D_{zz}
-\end{pmatrix}
-\begin{pmatrix}\partial_x\psi\\\partial_y\psi\\\partial_z\psi\end{pmatrix}.
-\]
 When diffusion is isotropic, $\mathbf D=D\Id$, and Eq.~\eqref{eq:fick} becomes $\mathbf J_{\mathrm{diff}}=-D\nabla\psi$. A larger value of $D$ produces more spreading for the same density gradient. The units of $D$ are length squared divided by time.
 
 Conservation gives the diffusion contribution to the evolution as
@@ -68,10 +62,17 @@ This sign is important: ordinary diffusion smooths a density distribution. When 
 
 \subsection{The question addressed in this report}
 
-The full transport equation contains more physics than we need for an initial numerical study. We therefore restrict attention to one particle species, isotropic diffusion that is uniform in space, and an optional continuous cooling term. We omit the wind, momentum diffusion, and nuclear reactions. The resulting models retain a useful mathematical difficulty: a solution can depend on three spatial coordinates, energy, and time.
+We retain one species, isotropic diffusion uniform in space, and optional
+continuous cooling. Wind, reacceleration, and nuclear reactions are omitted.
+The resulting density still depends on three spatial coordinates, energy,
+and time. With $n$ samples per coordinate, storing one time slice costs
+$O(n^4)$ entries. Tensor trains aim to reduce that cost when the sampled
+density has suitable low-rank structure \cite{oseledets2011}.
 
-At a fixed time, a conventional discretization stores the density at every spatial--energy grid point. If each coordinate has $n$ points, the number of stored values grows as $n^4$. The tensor-train representation seeks to reduce this storage by representing the same array through a chain of smaller arrays \cite{oseledets2011}.
-
-The purpose of the comparison is therefore precise. We want to determine whether a compressed representation can approximate the same discrete transport problem accurately, and what computational effort this requires. We cannot answer this by comparing methods that use different equations, grids, or time steps. The conventional and tensor-train implementations must first share the same numerical formulation.
-
-The rest of the report develops that formulation. We state the three models and their conditions, derive analytical benchmarks, construct the finite-difference and time-stepping schemes, explain the tensor-train solver, and compare the implemented methods through numerical experiments in Section~\ref{sec:results}.
+\readingnote{A matched comparison.}{All four implementations use the same
+PDEs, grids, boundary conditions, and time steps. The experiment changes the
+representation and linear solver, then measures accuracy and cost.}
+The report first defines the models and continuous references, derives the
+shared discrete scheme, and then introduces the tensor solvers. Results in
+Section~\ref{sec:results} test both modal data designed to compress well and
+a localized profile with richer spatial content.

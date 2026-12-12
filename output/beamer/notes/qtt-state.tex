@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item QTT means quantized tensor train. It represents the same sampled density after binary reshaping of its coordinate indices.
+\item The physical grid-node ordering is preserved. Use the binary encoding of zero-based storage indices, from most to least significant bit within each coordinate.
+\item Construct the initial four-core TT from the separated initial functions, then split its physical cores by SVD. The implementation never computes a full-grid time evolution and compresses it afterward.
+\item At n=128 and m=512 there are thirty binary cores. Each state core has physical size two, although its left and right bond dimensions can be much larger.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\end{itemize}}

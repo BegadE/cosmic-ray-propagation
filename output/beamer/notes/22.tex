@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item Integrate the density ODE over a substep of length tau. Approximate the integral by the trapezoidal rule in time, averaging the old and new rates.
+\item Collect the new density on the left. A and B are calculated from the grid, diffusion coefficient and substep length. Form the right-hand side from B times the current density, then solve for the new density.
+\item The Dirichlet diffusion generator is symmetric negative definite. Consequently x transpose A x is the squared norm of x minus tau over two times x transpose L x, which is positive for nonzero x. This property later supports the DMRG quadratic minimization.
+\item For smooth solutions on a fixed grid, CN has local time error of order tau cubed and global time error of order tau squared. The benchmarks are source-free.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Crank and Nicolson (1947), doi:10.1017/S0305004100023197.
+\end{itemize}}

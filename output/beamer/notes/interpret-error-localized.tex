@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item The narrow initial peak contains many spatial frequencies, giving much larger coarse-grid error than the modal profiles.
+\item All methods approach the same reference as the grid is refined. Models II and III have similar final errors in this experiment.
+\item The near-fourfold reduction on the finest refinements is consistent with second-order behavior under joint spatial--energy refinement.
+\item Refinement changes n and m together at fixed time step. This is not a separate temporal convergence experiment.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=localized, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

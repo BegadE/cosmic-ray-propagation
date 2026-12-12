@@ -1,0 +1,456 @@
+\sectioncover{Solving the linear systems}{Full grid, TT/Kronecker, TT/MPO and QTT/MPO}{26}{4}
+
+\begin{frame}{The two solves inside every symmetric step}
+\compactmath
+\context{The operators, grid and time steps are fixed. We now choose how to store the density and solve for its next value.}
+\textbf{Each diffusion half-step}
+\[
+\begin{gathered}
+\mat A_D\vect u=\vect f_D,\qquad \vect f_D=\mat B_D\vect n^-,\\
+\mat A_D=\Id-\frac{\Delta t}{4}\mat L_D,
+\qquad \mat B_D=\Id+\frac{\Delta t}{4}\mat L_D.
+\end{gathered}
+\]
+\textbf{The cooling step at each spatial point}
+\[
+\begin{gathered}
+\mat A_C\vect v^+=\vect f_C,\qquad \vect f_C=\mat B_C\vect v^-,\\
+\mat A_C=\mat M_E-\frac{\Delta t}{2}\mat K_E,
+\qquad \mat B_C=\mat M_E+\frac{\Delta t}{2}\mat K_E.
+\end{gathered}
+\]
+\begin{itemize}
+\item Form a known right-hand side from the current density, then solve for the new density.
+\item Complete diffusion, cooling and diffusion again to advance one physical $\Delta t$.
+\end{itemize}
+\input{notes/solver-common.tex}
+\end{frame}
+
+\topiccover{Full-grid solver}
+
+\begin{frame}{Full grid: store the density and assemble the blocks}
+\context{Store every sampled value $N_{ijkq}$ in an $n\times n\times n\times m$ array.}
+During diffusion, each energy is independent. At energy $E_q$, collect the $n^3$ spatial values into the density vector $\vect n_q\in\mathbb R^{n^3}$:
+\[
+\begin{gathered}
+\mat A_q\vect u_q=\mat B_q\vect n_q^-,\\
+\mat A_q=\Id-\frac{\Delta t}{4}D(E_q)\mat L_\Omega,
+\qquad
+\mat B_q=\Id+\frac{\Delta t}{4}D(E_q)\mat L_\Omega.
+\end{gathered}
+\]
+\begin{enumerate}
+\item Assemble the sparse spatial Laplacian $\mat L_\Omega$ from the finite-difference grids.
+\item Build the sparse $n^3\times n^3$ matrices $\mat A_q$ and $\mat B_q$ for each distinct value of $D(E_q)$.
+\item Keep the full density array while solving these spatial blocks separately.
+\end{enumerate}
+\keypoint{The full-grid implementation stores $n^3m$ values and factors spatial matrices of size $n^3$.}
+\input{notes/full-state.tex}
+\end{frame}
+
+\begin{frame}[label=full-diffusion-lu]{Full grid: LU for both diffusion half-steps}
+\compactmath
+\context{$\mat A_q,\mat B_q$ are sparse spatial matrices. $\vect n_q^-$ and $\vect f_q$ are known vectors, and $\vect u_q$ is the unknown vector.}
+\[
+\vect f_q=\mat B_q\vect n_q^-,
+\qquad \mat A_q\vect u_q=\vect f_q.
+\]
+LU writes the diffusion matrix as a product of lower- and upper-triangular factors:
+\[
+\mat A_q=\mat L_q\mat U_q
+\quad\Longrightarrow\quad
+\boxed{\mat L_q\mat U_q\vect u_q=\vect f_q.}
+\]
+\begin{enumerate}
+\item \textbf{First diffusion half-step:} form the right-hand side from the current density and solve using the LU factors.
+\item Apply the cooling step.
+\item \textbf{Second diffusion half-step:} form a new right-hand side from the cooled density and reuse the same LU factors.
+\end{enumerate}
+\keypoint{Cache the factors for all time steps. Model I also shares one factorization across energies.}
+{\small\hyperlink{lu-factorization}{LU decomposition and triangular solves: see backup slides.}}
+\input{notes/full-lu.tex}
+\end{frame}
+
+\begin{frame}{Full grid: solve the cooling system directly}
+\compactmath\setlength{\medskipamount}{0pt}\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\renewcommand{\arraystretch}{.9}
+\context{$\mat A_C,\mat B_C\in\mathbb R^{m\times m}$ are energy matrices. At each spatial point, $\vect v^-,\vect v^+,\vect f_C\in\mathbb R^m$ are energy vectors, with $\vect f_C=\mat B_C\vect v^-$.}
+\[
+\underbrace{\begin{pmatrix}
+\alpha_0&\eta_0&&0\\
+&\alpha_1&\eta_1&\\
+&&\ddots&\ddots\\
+0&&&\alpha_{m-1}
+\end{pmatrix}}_{\mat A_C}
+\underbrace{\begin{pmatrix}
+N_0^+\\N_1^+\\\vdots\\N_{m-1}^+
+\end{pmatrix}}_{\vect v^+}
+=
+\underbrace{\begin{pmatrix}
+(f_C)_0\\(f_C)_1\\\vdots\\(f_C)_{m-1}
+\end{pmatrix}}_{\vect f_C}.
+\]
+\[
+\alpha_q=\frac{\Delta E_q+\Delta t\,b(E_q)}{2}>0,
+\qquad
+\eta_q=\frac{\Delta E_q-\Delta t\,b(E_{q+1})}{2}.
+\]
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item $\mat A_C$ is already upper triangular, with only one upper diagonal. Solve directly from high to low energy, starting from $N_m^+=0$.
+\item Use the cooled density in the second diffusion half-step, solved with the cached LU factors.
+\end{itemize}
+\keypoint{Diffusion uses LU. Cooling needs only backward substitution.}
+\input{notes/full-cooling.tex}
+\end{frame}
+
+\topiccover{TT / Kronecker}
+
+\begin{frame}{TT/Kronecker: store four density cores}
+\compactmath
+\context{A tensor is the sampled array. A tensor train (TT) represents it using smaller linked three-index arrays called cores.}
+\[
+N_{ijkq}\approx G^{(x)}(i)G^{(y)}(j)G^{(z)}(k)G^{(E)}(q).
+\]
+\begin{center}
+\begin{tikzpicture}[node distance=14mm,
+ core/.style={draw=KUblue,fill=KUblue!7,minimum width=18mm,minimum height=10mm}]
+\node[core] (x) {$G^{(x)}$};\node[core,right=of x] (y) {$G^{(y)}$};
+\node[core,right=of y] (z) {$G^{(z)}$};\node[core,right=of z] (e) {$G^{(E)}$};
+\draw (x)--node[above]{$r_1$}(y);\draw (y)--node[above]{$r_2$}(z);\draw (z)--node[above]{$r_3$}(e);
+\foreach \a/\idx in {x/i,y/j,z/k,e/q}{\draw (\a.south)--++(0,-.35) node[below]{$\idx$};}
+\end{tikzpicture}
+\end{center}
+At fixed grid indices, these are matrices of sizes
+\[
+1\times r_1,\qquad r_1\times r_2,\qquad r_2\times r_3,\qquad r_3\times1.
+\]
+\begin{itemize}
+\item Multiplying them returns one scalar density value.
+\item Build initial cores directly from the prescribed products of coordinate functions.
+\end{itemize}
+\input{notes/tt-state.tex}
+\end{frame}
+
+\begin{frame}{TT/Kronecker: keep coordinate operators separate}
+\context{$\mat L_x,\mat L_y,\mat L_z$ are spatial finite-difference matrices. $\mat D_E=\operatorname{diag}[D(E_q)]$ is an energy matrix.}
+\begin{align*}
+\mat T_x&=\mat L_x\otimes\Id_y\otimes\Id_z\otimes\mat D_E,\\
+\mat T_y&=\Id_x\otimes\mat L_y\otimes\Id_z\otimes\mat D_E,\\
+\mat T_z&=\Id_x\otimes\Id_y\otimes\mat L_z\otimes\mat D_E.
+\end{align*}
+\[
+\mat A_D=\Id-a(\mat T_x+\mat T_y+\mat T_z),\qquad
+\mat B_D=\Id+a(\mat T_x+\mat T_y+\mat T_z),\qquad a=\frac{\Delta t}{4}.
+\]
+\begin{enumerate}
+\item Store the coordinate matrices in each of the four product terms, including the identity.
+\item Keep the density in four TT cores throughout the calculation.
+\end{enumerate}
+\keypoint{Four operator terms and four density cores describe different objects. Their counts do not set the state ranks.}
+\input{notes/tt-kron-operator.tex}
+\end{frame}
+
+\begin{frame}{TT/Kronecker: form the right-hand side in TT form}
+\context{$\vect n^-$ is the known TT density. Matrix factors act on its coordinate indices to build the known TT vector $\vect f_D$.}
+For the $\mat T_x$ term,
+\[
+\widehat G^{(x)}(i)=\sum_{i'}(\mat L_x)_{ii'}G^{(x)}(i'),
+\qquad
+\widehat G^{(E)}(q)=D(E_q)G^{(E)}(q).
+\]
+The $y$ and $z$ cores remain unchanged in this term. Construct $\mat T_y\vect n^-$ and $\mat T_z\vect n^-$ similarly, then add the trains:
+\[
+\boxed{\vect f_D=\vect n^-+a\mat T_x\vect n^-+a\mat T_y\vect n^-+a\mat T_z\vect n^-.}
+\]
+\begin{itemize}
+\item The result is a known TT right-hand side, formed without reconstructing the full density.
+\item Adding trains can enlarge intermediate ranks. The implementation retains this right-hand side for the solve and residual check.
+\end{itemize}
+\input{notes/tt-kron-rhs.tex}
+\end{frame}
+
+\begin{frame}[label=tt-diffusion-solve]{TT/Kronecker: solve for the new density}
+\context{The input density and right-hand side are TT states. The diffusion matrix stays as a sum of Kronecker products.}
+\[
+\underbrace{\mat A_D}_{\substack{\text{factored}\\\text{matrix}}}\qquad
+\underbrace{\vect u_{\mathrm{TT}}}_{\text{unknown TT state}}
+=
+\underbrace{\vect f_D}_{\text{known TT state}}.
+\]
+\begin{enumerate}
+\item Supply the coordinate matrices defining $\mat A_D$ and the TT cores defining $\vect f_D$.
+\item Solve this linear system using DMRG (density-matrix renormalization group).
+\item Keep the updated density $\vect u_{\mathrm{TT}}$ in four TT cores for the cooling step.
+\end{enumerate}
+\keypoint{The same discrete diffusion system can be solved directly in the TT representation.}
+{\small\hyperlink{dmrg-pair}{How DMRG works: see backup slides.}}
+\input{notes/tt-solve-overview.tex}
+\end{frame}
+
+\begin{frame}{TT/Kronecker: cool the energy core and finish}
+\context{The energy core is a three-index array $G^{(E)}\in\mathbb R^{r_3\times m\times1}$. Cooling acts along its energy index.}
+Fixing the bond index $\gamma$ selects an energy vector:
+\[
+\vect h_\gamma=(G^{(E)}_{\gamma q1})_{q=0}^{m-1}\in\mathbb R^m.
+\]
+\[
+\underbrace{\mat A_C}_{m\times m\text{ matrix}}\vect h_\gamma^+
+=\underbrace{\mat B_C}_{m\times m\text{ matrix}}\vect h_\gamma^-,
+\qquad \gamma=1,\ldots,r_3.
+\]
+\begin{enumerate}
+\item Solve each energy system by backward substitution, then put the updated vectors back into the energy core.
+\item Keep the three spatial cores fixed during cooling.
+\item Form a new TT right-hand side and solve the second diffusion half-step using DMRG.
+\end{enumerate}
+\keypoint{An energy-only linear map cannot increase minimal exact ordinary TT ranks.}
+\input{notes/tt-cooling.tex}
+\end{frame}
+
+\topiccover{TT / MPO}
+
+\begin{frame}{TT/MPO: represent both density and operator}
+\context{The density still has four TT cores. A matrix product operator (MPO) stores the matrix in linked operator cores.}
+\[
+N_{ijkq}\approx G^{(x)}(i)G^{(y)}(j)G^{(z)}(k)G^{(E)}(q),
+\]
+\[
+(\mat A_D)_{\boldsymbol i,\boldsymbol j}
+=W^{(x)}(i_x,j_x)W^{(y)}(i_y,j_y)W^{(z)}(i_z,j_z)W^{(E)}(i_E,j_E).
+\]
+\begin{itemize}
+\item Each density core has a physical index and two connecting bond indices.
+\item Each operator core has an output index, an input index and two operator bonds.
+\item The input index contracts with the density index when applying the operator.
+\end{itemize}
+\keypoint{The diffusion matrix is an MPO. The density and right-hand side are TT states.}
+\input{notes/mpo-state.tex}
+\end{frame}
+
+\begin{frame}{TT/MPO: build the two diffusion operators}
+\context{The same four-term Kronecker sum has an exact bond-two MPO representation.}
+For $\mat K_j=-\Delta t\mat L_j/4$, the left matrix uses
+\[
+\begin{gathered}
+W_x=\begin{pmatrix}\Id_x&\mat K_x\end{pmatrix},\qquad
+W_y=\begin{pmatrix}\Id_y&\mat K_y\\0&\Id_y\end{pmatrix},\\[2mm]
+W_z=\begin{pmatrix}\Id_z&\mat K_z\\0&\Id_z\end{pmatrix},\qquad
+W_E=\begin{pmatrix}\Id_E\\\mat D_E\end{pmatrix}.
+\end{gathered}
+\]
+\[
+\mat A_D=W_xW_yW_zW_E=\Id-\frac{\Delta t}{4}\mat L_D.
+\]
+Reverse the sign of $\mat K_j$ to build $\mat B_D$. Multiplication contracts the operator bonds, with coordinate blocks combined by Kronecker products.
+\keypoint{Operator bond dimension two is independent of the density's state ranks.}
+\input{notes/mpo-build.tex}
+\end{frame}
+
+\begin{frame}{TT/MPO: form the right-hand side by contraction}
+\context{$W_B^{(k)}$ is a four-index operator core. $G^{(k)}$ and $H^{(k)}$ are three-index TT state cores.}
+Let $W_B^{(k)}$ be a core of $\mat B_D$ and $G^{(k)}$ a current density core. The resulting right-hand-side core is
+\[
+H^{(k)}_{(\alpha,a)\,i\,(\beta,b)}
+=\sum_j (W_B^{(k)})_{\alpha i j\beta}G^{(k)}_{a j b}.
+\]
+\begin{enumerate}
+\item The physical input index $j$ is summed, leaving output index $i$.
+\item Pair each operator bond with the corresponding density bond.
+\item The four resulting cores represent the known vector $\vect f_D=\mat B_D\vect n^-$.
+\end{enumerate}
+Before compression, the bond sizes multiply: an operator bond $R$ and state bond $r$ give a right-hand-side bond of size $Rr$.
+\input{notes/mpo-rhs.tex}
+\end{frame}
+
+\begin{frame}[label=mpo-diffusion-solve]{TT/MPO: solve for the new density}
+\context{The density representation stays the same. The known diffusion matrix now uses MPO operator cores.}
+\[
+\underbrace{\mat A_D}_{\substack{\text{matrix stored}\\\text{as MPO}}}\qquad
+\underbrace{\vect u_{\mathrm{TT}}}_{\text{unknown TT state}}
+=
+\underbrace{\vect f_D}_{\text{known TT state}}.
+\]
+\begin{enumerate}
+\item Supply the $\mat A_D$ MPO and the TT right-hand side formed with the $\mat B_D$ MPO.
+\item Solve the linear system using DMRG and retain the output as four TT density cores.
+\end{enumerate}
+\keypoint{Kronecker terms and an MPO represent the same diffusion matrix. Both methods solve for a TT density.}
+{\small\hyperlink{dmrg-mpo}{DMRG with MPO contractions: see backup slides.}}
+\input{notes/mpo-solve-overview.tex}
+\end{frame}
+
+\begin{frame}{TT/MPO: cool the energy core and finish}
+\compactmath
+\context{$\mat A_C,\mat B_C\in\mathbb R^{m\times m}$ are ordinary upper-bidiagonal energy matrices. The diffusion matrices $\mat A_D,\mat B_D$ use MPO representations.}
+\[
+\mat A_C=\mat M_E-\frac{\Delta t}{2}\mat K_E,
+\qquad
+\mat B_C=\mat M_E+\frac{\Delta t}{2}\mat K_E.
+\]
+\[
+\vect h_\gamma=(G^{(E)}_{\gamma q1})_{q=0}^{m-1}\in\mathbb R^m,
+\qquad
+\mat A_C\vect h_\gamma^+=\mat B_C\vect h_\gamma^-.
+\]
+\begin{enumerate}
+\item Apply the cooling solve to each energy vector by backward substitution. Update the energy core while keeping spatial cores fixed.
+\item Contract the $\mat B_D$ MPO with the cooled TT state to form the new TT right-hand side.
+\item Solve $\mat A_D\vect n^{n+1}=\vect f_D$ using DMRG to finish the second diffusion half-step.
+\end{enumerate}
+\keypoint{The density remains an ordinary four-core TT throughout diffusion and cooling.}
+\input{notes/mpo-cycle.tex}
+\end{frame}
+
+\topiccover{QTT / MPO}
+
+\begin{frame}{QTT/MPO: split coordinate indices into bits}
+\context{Quantized tensor train (QTT) reshapes the same density values into binary modes, each of size two.}
+\[
+128=2^7,\qquad i=(i_1i_2\cdots i_7)_2,\qquad i_\ell\in\{0,1\}.
+\]
+\begin{center}
+\begin{tikzpicture}[node distance=3mm,
+ bit/.style={draw=KUblue,fill=KUblue!6,minimum width=9mm,minimum height=8mm}]
+\node[draw=KUblue,minimum width=2.6cm,minimum height=9mm] (a) {One $x$ core: size 128};
+\node[bit,right=12mm of a] (b1) {$i_1$};
+\foreach \i [evaluate=\i as \j using int(\i-1)] in {2,...,7}{\node[bit,right=of b\j] (b\i) {$i_\i$};\draw (b\j)--(b\i);}
+\draw[-{Stealth}] (a)--(b1);
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+\item Build the initial four-coordinate TT from the prescribed functions.
+\item Split each physical core into binary cores by successive SVDs.
+\item Order bits within $x$, then $y$, then $z$, then $E$.
+\end{enumerate}
+Each binary state core has shape $\rho_{\ell-1}\times2\times\rho_\ell$. For $n=128$, $m=512$, there are $7+7+7+9=30$ such cores. The bits label the original grid points.
+\input{notes/qtt-state.tex}
+\end{frame}
+
+\begin{frame}{QTT/MPO: quantize the operators and form the RHS}
+\context{The discrete matrices $\mat A_D,\mat B_D$ are the same; their input and output indices are also split into bits.}
+Within each coordinate, pair corresponding output and input bits:
+\[
+(i_1,j_1),\ (i_2,j_2),\ldots,\qquad
+\widetilde W^{(k)}_{\alpha i_kj_k\beta},
+\qquad i_k,j_k\in\{0,1\}.
+\]
+\begin{enumerate}
+\item Reshape each physical MPO core into these paired binary modes.
+\item Split by SVD to obtain binary MPO cores, controlling operator approximation error.
+\item Contract the binary $\mat B_D$ MPO with the current binary density train:
+\end{enumerate}
+\[
+\underbrace{\widetilde{\vect f}_D}_{\text{QTT RHS state}}=\underbrace{\widetilde{\mat B}_D}_{\text{binary MPO}}\qquad\underbrace{\widetilde{\vect n}^{\,-}}_{\text{QTT input state}}.
+\]
+\keypoint{Each binary operator core has physical dimensions $2\times2$. Its bond ranks can exceed two.}
+\input{notes/qtt-operator.tex}
+\end{frame}
+
+\begin{frame}[label=qtt-diffusion-solve]{QTT/MPO: solve for the new binary density}
+\context{A QTT state is a TT with binary physical indices. A binary MPO represents a matrix with paired output and input bits.}
+\[
+\underbrace{\widetilde{\mat A}_D}_{\text{binary MPO}}\qquad
+\underbrace{\widetilde{\vect u}}_{\text{unknown QTT state}}
+=
+\underbrace{\widetilde{\vect f}_D}_{\text{known QTT state}}.
+\]
+\begin{enumerate}
+\item Supply the binary $\mat A_D$ MPO and the QTT right-hand side formed with the binary $\mat B_D$ MPO.
+\item Solve the same diffusion linear system using DMRG in the binary representation.
+\item Keep the resulting QTT density for cooling across its energy-bit block.
+\end{enumerate}
+\keypoint{Binary cores have physical size two. The longer chain and its ranks determine the cost.}
+{\small\hyperlink{dmrg-qtt}{How DMRG works on binary cores: see backup slides.}}
+\input{notes/qtt-solve-overview.tex}
+\end{frame}
+
+\begin{frame}{QTT/MPO: build the energy cooling matrix}
+\context{During setup, build a matrix $\mat T_C\in\mathbb R^{m\times m}$ that advances any energy vector through one cooling step.}
+\[
+\mat A_C\vect h^+=\mat B_C\vect h^-
+\quad\Longrightarrow\quad
+\vect h^+=\mat T_C\vect h^-,
+\qquad
+\boxed{\mat A_C\mat T_C=\mat B_C.}
+\]
+Construct column $j$ by solving the known upper-bidiagonal system:
+\[
+\mat A_C\underbrace{(\mat T_C)_{:,j}}_{\text{unknown column vector}}
+=\underbrace{(\mat B_C)_{:,j}}_{\text{known column vector}},
+\qquad j=0,\ldots,m-1.
+\]
+\begin{itemize}
+\item Use backward substitution for each column. Reuse the resulting matrix at every cooling step.
+\item $\mat T_C$ is a finite-time update matrix. $\mat C_E=\mat M_E^{-1}\mat K_E$ is the instantaneous cooling generator.
+\end{itemize}
+\keypoint{The matrix construction uses $O(m^2)$ setup storage. Models I and II skip cooling.}
+\input{notes/qtt-cooling-map.tex}
+\end{frame}
+
+\begin{frame}{QTT/MPO: cool all energy bits and finish}
+\compactmath\setlength{\medskipamount}{2pt}
+\context{Represent $\mat T_C$ as a binary MPO. The energy vectors already live in a linked block of QTT state cores.}
+\[
+\underbrace{\widetilde{\mat T}_C}_{\text{binary MPO for the energy matrix}},
+\qquad
+\underbrace{\widetilde{\vect n}^{\,-}}_{\text{QTT density state}}.
+\]
+\begin{enumerate}
+\item Combine spatial identity operators with $\mat T_C$ and split its paired input/output indices into binary MPO cores.
+\item Apply the operator to the QTT density, summing each MPO input bit with the corresponding energy-state bit:
+\end{enumerate}
+\[
+\widetilde{\vect n}^{\,+}\approx
+\operatorname{Round}\!\left[
+\widetilde{(\Id_{\mathrm{space}}\otimes\mat T_C)}\,
+\widetilde{\vect n}^{\,-}\right].
+\]
+\begin{enumerate}\setcounter{enumi}{2}
+\item Round the resulting ranks, then solve the second diffusion half-step using DMRG.
+\end{enumerate}
+\keypoint{Cooling updates the whole energy-bit block. The cores together represent the energy vectors.}
+\input{notes/qtt-cooling.tex}
+\end{frame}
+
+\begin{frame}{State ranks determine the density storage}
+\compactmath
+\context{The exact minimal ordinary TT ranks are matrix ranks across grouped coordinate indices.}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccc}
+\toprule
+Cut & Grouped matrix & State rank\\\midrule
+1 & $x\mid(y,z,E)$ & $r_1$\\
+2 & $(x,y)\mid(z,E)$ & $r_2$\\
+3 & $(x,y,z)\mid E$ & $r_3$\\\bottomrule
+\end{tabular}
+\begin{align*}
+\text{Full density entries:}&\quad n^3m,\\
+\text{Ordinary TT entries:}&\quad nr_1+nr_1r_2+nr_2r_3+mr_3,\\
+\text{QTT entries:}&\quad \sum_{\ell=1}^{d}2\rho_{\ell-1}\rho_\ell.
+\end{align*}
+\raggedright
+Here $d=3\log_2n+\log_2m$ is the number of binary cores, and $\rho_\ell$ are their bond ranks, with $\rho_0=\rho_d=1$.
+\input{notes/ranks-storage.tex}
+\end{frame}
+
+% Original slide 37: retain the common experiment immediately before results.
+\begin{frame}{A matched experiment and error measure}
+\context{189 configurations compare three models and three initial states.}
+\[
+e=\frac{\|N_h-N^*\|_{2,w}}{\|N^*\|_{2,w}},\qquad
+\|v\|_{2,w}^2=\sum_{ijkq}h^3w_q|v_{ijkq}|^2.
+\]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{ll}
+\toprule
+Setting & Choice\\\midrule
+Refinement & $n=4,8,16,32,64,128$, with $m=4n$\\
+Energy grid & $E_q=10^{q/m}$, $q=0,\ldots,m-1$, upper value fixed to zero\\
+Time evolution & $T=0.2$, $\Delta t=0.01$, 20 complete steps\\
+Execution & Float64, one numerical-library thread, one run\\
+Full-grid sparse LU & Measured through $n=16$ only\\\bottomrule
+\end{tabular}
+\keypoint{$w_q$ are trapezoidal energy weights.}
+\input{notes/37.tex}
+\end{frame}

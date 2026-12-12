@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 35 seconds.
+\item Cooling changes energy, and energy changes the spatial diffusion coefficient. Their generators generally do not commute, so one full operation followed by the other introduces an ordering error.
+\item A one-sided composition has a local splitting error of order dt squared. The symmetric Strang product matches the combined exponential through terms of order dt squared, leaving a local error of order dt cubed.
+\item Replacing each exact subflow by a second-order CN approximation retains global second-order consistency at a fixed grid for smooth, boundary-compatible data.
+\item This is a consistency statement. Separate time refinement is needed to demonstrate the observed temporal order of the implemented full calculation.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Strang (1968), doi:10.1137/0705041.
+\end{itemize}}

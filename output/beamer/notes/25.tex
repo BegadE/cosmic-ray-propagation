@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item A diffusion half-step uses tau equal to half dt, hence A diffusion equals identity minus dt over four times the diffusion generator. The cooling step uses the full duration dt.
+\item Each arrow is a separate linear solve using the state produced by the previous arrow. The cooling vector represents the energy line at each spatial location.
+\item The composition advances one physical dt. Diffusion acts for a total dt and cooling for dt; their durations represent concurrent physical processes.
+\item Models I and II skip the identity cooling stage and retain both diffusion half-steps. Two CN half-steps are generally not identical to one CN full-step.
+\item In the following tensor section, A diffusion without a duration argument denotes the half-step matrix A diffusion evaluated at dt over two. All backends use the same sequence.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Strang (1968), doi:10.1137/0705041.
+\end{itemize}}

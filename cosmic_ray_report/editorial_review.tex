@@ -1,0 +1,137 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{reportstyle}
+\hypersetup{pdftitle={Cosmic-Ray Propagation: Editorial and Scientific Review}}
+\fancyhead[R]{\small\textcolor{muted}{Editorial review}}
+\begin{document}
+{\sffamily\small\bfseries\color{teal} REPORT REVIEW / 12 DECEMBER 2026\par}
+\vspace{5mm}
+{\sffamily\LARGE\bfseries\color{accent}A clearer argument in 29 pages\par}
+\vspace{3mm}
+The report has a strong mathematical foundation: a consistent finite-box
+problem, independent continuous references, and matched discrete solvers.
+Its main editorial weakness was that the reader had to reconstruct the
+argument from long derivations and repeated tables. The revision makes that
+argument explicit while keeping the principal derivations and proofs.
+
+\section*{Design, readability, and flow}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Issue in the original & Implemented change & Why it helps\\\midrule
+Abstract lists activities & Adds numerical findings and limits & States the contribution before the derivations.\\
+Dense contents and weak hierarchy & Seven-section contents, reading route, notation guide, colored headings & Gives readers a route through the mathematics.\\
+Initial profiles arrive after most analytical derivations & Defines the three profiles before their solutions; adds a nine-case coverage table & Explains what is being solved before solving it.\\
+Method names introduced late & Compares state, diffusion solve, and cooling for all four methods at the start of Section 5 & Distinguishes representation from algorithm.\\
+Small repeated plot labels & Regenerates vector plots with larger labels, shared model headings, row labels, and bottom legends & Makes nine-panel comparisons easier to read at page size.\\
+Three long localized-only tables repeat plots & Replaces them with finest-grid error and cost summaries across all profiles & Broadens the comparison and removes repeated numbers.\\
+Figures drift into future work & Adds section and topic float barriers & Keeps all results figures inside Section 6.\\
+No dedicated conclusion & Replaces the future-work-only ending with conclusions, limits, and prioritized next checks & Answers the question posed in the introduction.\\\bottomrule
+\end{tabularx}
+\normalsize
+
+\readingnote{Page budget.}{The main report is 29 pages including cover,
+contents, and references, using 11-point body text. This separate review is
+three pages. Space comes from editing repetition and tables, compacting
+mathematical display spacing, and simplifying navigation.}
+
+\newpage
+\section*{What the presentation and chats add}
+The presentation gives a useful summary-first structure. The project chats
+identify recurring points of confusion; those deserve explicit explanations
+in the report even when the underlying equations were already present.
+
+\begin{enumerate}[label=\textbf{\arabic*.},itemsep=0.65em]
+\item \textbf{Analytical coverage.} All nine prescribed model--profile pairs
+have references: single modes have closed forms, multimode data finite sums,
+and localized data convergent sine series. ``Analytical'' does not mean every
+reference is evaluated without numerical quadrature.
+
+\item \textbf{Cooling as particle balance.} The energy current is $-bN$ with
+$b=-\dot E>0$. Inflow at the upper edge and outflow at the lower edge produce
+the plus derivative $\partial_E(bN)$. Loss of mass from the modeled energy
+interval is not particle destruction.
+
+\item \textbf{What DMRG receives and returns.} It receives the diffusion
+operator, a compressed right-hand side, an initial train, and controls. It
+returns updated state cores and a residual history. Only the active core
+pair is flattened for a local solve; the global density is not reconstructed.
+
+\item \textbf{Cooling differs from the diffusion solve.} Full grid uses
+bidiagonal solves along energy lines. Both ordinary TT methods solve on
+slices of the energy core. QTT applies a precomputed binary cooling MPO and
+rounds. DMRG is used for diffusion in this implementation.
+
+\item \textbf{Rank-one localized data can evolve to higher discrete rank.}
+Continuous constant diffusion preserves spatial products. The combined
+spatial CN rational multiplier does not generally factor across coordinates.
+This explains localized Model I rank growth without invoking energy coupling.
+
+\item \textbf{QTT ranks need their own interpretation.} A sampled sine has
+small binary ranks, and the uncooled test spectrum is a sum of five exponential
+sequences on the logarithmic grid. These facts support special bounds. They
+do not make ranks such as 21, 49, or 48 universal theoretical values.
+
+\item \textbf{Cost has several meanings.} The all-profile summaries show
+that QTT can store modal densities more compactly while evolving them more
+slowly. It can also evolve localized densities faster despite storing a
+slightly larger state. The runtime mechanism needs profiling, rather than
+an inference from final bytes alone.
+
+\item \textbf{The lab is a separate illustration.} Its fields are TT/MPO;
+its moving dots are independent stochastic tracers. Its $T=5$ evolution and
+below-cutoff tracer motion must be distinguished from the $T=0.2$ report
+benchmark and its finite energy interval.
+\end{enumerate}
+
+\newpage
+\section*{What to keep, shorten, and investigate next}
+\textbf{Keep the core mathematics.} The density Jacobian, boundary direction,
+characteristic solution and cooling front, integrated energy update, discrete
+balance, projected DMRG system, rank argument for energy-only updates, and
+weighted error definition are the report's technical backbone. Removing them
+would weaken the connection between physics and computation.
+
+\textbf{Shorten supporting material.} The revision condenses repeated cosmic-ray
+motivation, the explicit $3\times3$ physical diffusion-tensor illustration,
+cutoff discussion, repeated boundary descriptions, and the separate long
+steady-loss explanation. The finite-boundary steady solution remains, with
+its limited role stated. All five benchmark plots and both physical figure
+sets remain. Complete numerical rows remain in the saved data.
+
+\textbf{Do not add unmeasured claims.} Matching PDE errors supports agreement
+between representations for this scheme. It does not prove every tensor rank
+is minimal, every computed density is nonnegative, general Galactic transport
+compresses equally well, or the whole split method has demonstrated temporal
+order. The revised text states these limits.
+
+\subsection*{Priorities for a later scientific revision}
+\begin{enumerate}[label=\textbf{\arabic*.},itemsep=0.5em]
+\item \textbf{Separate convergence studies:} vary time at fixed grids, then
+space and energy independently. The existing refinement changes both
+coordinate grids while holding time fixed.
+\item \textbf{Balance and positivity histories:} plot the particle-balance
+defect and minimum density over time. Small final weighted error alone does
+not establish either property.
+\item \textbf{Repeat and profile timings:} report variability and setup versus
+evolution costs; identify which local operations explain the QTT crossover.
+\item \textbf{Challenge separability:} add multiple localized sources or
+spatially varying coefficients before drawing broader scalability conclusions.
+\end{enumerate}
+
+\subsection*{Evidence and verification}
+The review compared the original 30-page report with the current Beamer
+presentation, its speaker notes, and the project chats titled
+\emph{Create project presentation} and \emph{Explain Dragon2 introduction}.
+Implementation details were checked against \texttt{solvers.py}, the lab
+exporter, saved results, and the independent rank audit. The cooling formula
+and role of the steady-loss test were cross-checked with DRAGON2, Section 3.4
+and Appendix B.3 (\href{https://arxiv.org/abs/1607.07886}{Evoli et al., 2017}).
+
+The report figures and tables are regenerated from the 189 recorded samples;
+no transport simulations or new benchmark measurements were run. Validation
+covers compilation, page count, references, displayed numerical summaries,
+and rendered page layout. Temporal order, positivity, and generalized physical
+performance remain proposed experiments.
+
+\end{document}

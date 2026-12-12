@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item Ordinary TT uses 7 KiB in every model because the spatial mode stays separated and all energy dependence fits in its last core.
+\item QTT uses fewer density bytes even though its largest rank exceeds one. Binary mode sizes and the full rank pattern determine storage.
+\item An $n=128$, $m=512$ float64 full density array would occupy 8 GiB. This is an array-size calculation, excluding solver memory.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=single, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

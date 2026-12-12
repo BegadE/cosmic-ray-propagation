@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Contraction means multiplying tensors and summing indices shared by them. Everything outside the free pair can be reduced to two small environments for each product term.
+\item For the active y,z pair, the left environment contracts the fixed x core with its coordinate matrix. The right environment contracts the fixed energy core with its coordinate matrix.
+\item The local operator is a sum of Kronecker products of the left environment, two active coordinate factors and right environment. Project the right-hand-side train using the fixed surrounding cores as well.
+\item At most 512 local unknowns, the code assembles this local matrix and uses a dense solve. For larger systems, preconditioned conjugate gradients iteratively improves the pair using local operator-vector products and a diagonal preconditioner, without assembling the larger local matrix.
+\item The local linear solver is nested inside DMRG: it solves one projected system, while DMRG moves the active pair through the train.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\end{itemize}}

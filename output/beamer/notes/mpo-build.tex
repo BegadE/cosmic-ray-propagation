@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 50 seconds.
+\item The displayed block cores encode the identity and three spatial diffusion products through a two-state operator bond.
+\item Multiplying the first three block cores yields an identity branch and a branch containing the sum of the coordinate K operators. The final energy core closes these branches with identity energy and D energy respectively.
+\item The negative coefficient in K gives A diffusion. Reversing it gives B diffusion. This ordinary MPO representation is exact for the stated matrices.
+\item The code stores operator bonds of size two. For constant diffusion, the minimal operator rank at the energy-coordinate boundary can be reduced to one; the stored bond-two construction is still valid.
+\item Operator bond size two does not imply that the evolving density has TT rank two.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\end{itemize}}

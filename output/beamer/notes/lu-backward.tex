@@ -1,0 +1,11 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Backup discussion outside the timed main route.
+\item The intermediate vector y and all entries of the upper factor are known. Its last row determines the last reordered density value. Move upward, subtracting contributions of values already calculated, then divide by the diagonal entry.
+\item After solving for z, apply Q to restore the original spatial ordering of the new density vector.
+\item The cooling matrix A cooling is already upper triangular, so cooling uses this same backward-substitution principle directly with the known right-hand side f cooling. No LU factorization or forward solve is needed for that matrix.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/operators.py}, FullStepper and cool\_numpy.
+\end{itemize}}

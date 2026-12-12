@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 75 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item The diffusion stochastic differential equation has coefficient sqrt(2D) because its density generator is D times the Laplacian. Energy follows the deterministic cooling law. Spatial boundaries absorb particles.
+\item The particles are an independent Monte Carlo illustration initialized from the TT density. Equal sample counts per initial energy band improve visibility, but the bands carry different physical weights. Counting colored dots does not give physical mass.
+\item The two mass rows in the app have different domains. TT mass covers the box and energies [1,10], so it decreases through spatial escape or cooling below one. The particle estimate includes all energies and only removes particles at spatial escape. Below E=1 the coefficient laws are extrapolated for visualization.
+\item A fixed observed-energy slice may gain or lose density as particles enter or leave that energy. That should not be confused with the evolution of a fixed initially tagged cohort.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item README.rst, What the displays mean
+\item docs/index.html, equations and assumptions
+\item cosmic\_rays/tracers.py and animation.py
+\end{itemize}}

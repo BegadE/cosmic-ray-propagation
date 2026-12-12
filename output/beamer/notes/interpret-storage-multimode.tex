@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item TT/Kronecker and TT/MPO both use 29 KiB because their four density cores have the same ranks and physical dimensions.
+\item QTT resolves additional binary structure and stores this modal mixture in about 12--14 KiB.
+\item The smaller QTT density still takes longer to evolve here. Final state storage and runtime measure different costs.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=multimode, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

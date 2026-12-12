@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 30 seconds.
+\item All interval widths are positive, so the upper-triangular population matrix M is invertible. The energy cooling generator C equals M inverse times K.
+\item This inverse is an algebraic definition of the generator. Implementation can retain M and K and use the simpler bidiagonal time-stepping matrices instead.
+\item Cooling acts independently at each spatial point because b depends only on energy. The complete generator is identity in space tensor-product the energy generator.
+\item The generator is generally nonsymmetric and may have entries beyond its first upper diagonal. The positive-definite diffusion argument must therefore remain attached to the diffusion subproblem.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Shared cooling implementation: \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\end{itemize}}

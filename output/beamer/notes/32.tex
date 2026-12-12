@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 50 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item Write a coordinate index in binary and reshape its vector into an array of two-valued indices. Factor that binary tensor as a TT. At the finest grid there are seven bits for each spatial coordinate and nine bits for energy.
+\item The state therefore has thirty cores instead of four. The operator row and column indices split in parallel, producing a quantized MPO. We do not quantize an already finished full-grid answer.
+\item The physical dimension of each binary core is two. This can reduce the work of local contractions, but there are more cores and their internal ranks can be larger. QTT is not automatically smaller or faster.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/05\_tensor\_train.tex
+\item Khoromskij, MPI MIS preprint 55/2009, cited in report.
+\end{itemize}}

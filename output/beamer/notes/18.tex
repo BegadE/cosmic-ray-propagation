@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 50 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item For Model I insert D0 t as the series damping parameter. Model II uses D(E)t. Model III uses the accumulated diffusion S, the initial energy Es and its Jacobian, with the same zero branch above the cooling front.
+\item The reference uses 64 modes per coordinate and 256-point Gauss--Legendre quadrature, with convergence checks at 96 modes and 512 points. Its characteristic integral uses independent adaptive quadrature.
+\item This branch is deliberately independent of the discrete Laplacian and Crank--Nicolson update. Matching full-grid and tensor solutions alone would not detect an error shared by both discretizations.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/03\_analytical.tex
+\item Metadata and convergence checks: cosmic\_rays/reference.py; python\_implementation/results\_current/results.json
+\end{itemize}}

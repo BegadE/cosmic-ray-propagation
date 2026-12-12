@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Backup discussion outside the timed main route.
+\item The right-hand side has already been reordered by P. All entries of the lower-triangular factor are known.
+\item The first row determines y one. In the second row y one is already known, so solve for y two. Continue downward, subtracting the contributions of previously calculated entries.
+\item The displayed unit lower diagonal makes each division equal to division by one. For a non-unit diagonal, divide by the corresponding diagonal entry.
+\item The result y is an intermediate vector. The density is obtained by the upper-triangular solve on the next slide and by undoing the column permutation.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item The factorization and solve sequence used by FullStepper in \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\end{itemize}}

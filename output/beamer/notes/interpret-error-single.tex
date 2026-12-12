@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item All four methods agree on the shared grids. The TT and QTT formats preserve the accuracy of the same discrete scheme.
+\item A single spatial eigenmode remains separated, so rank-one ordinary TT already represents the evolving density.
+\item Refinement reduces the PDE error. Fixed $\Delta t$ and joint spatial--energy refinement do not isolate temporal order.
+\item Refinement changes n and m together at fixed time step. This is not a separate temporal convergence experiment.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=single, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

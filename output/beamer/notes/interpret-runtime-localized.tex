@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item QTT is about twice as fast as TT/MPO for Models II and III at $n=128$. Model I still favors ordinary TT/MPO.
+\item Energy-dependent spreading raises ordinary TT ranks. Binary cores can then reduce local operation costs enough to offset the longer chain.
+\item The final QTT density is slightly larger in Models II and III. The observed speedup therefore accompanies a different organization of the computation.
+\item The relative runtime ranking is observed. Assigning an exact fraction of the difference to contractions, local solves or setup would require profiling.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=localized, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

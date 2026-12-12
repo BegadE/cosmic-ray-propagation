@@ -1,0 +1,121 @@
+% Original slide 2
+\begin{frame}{Project Road Map}
+\context{Can we solve a four-dimensional transport problem more efficiently?}
+\workflow{0}
+\input{notes/02.tex}
+\end{frame}
+
+\begin{frame}[t]{Table of contents}
+\tableofcontents[hideallsubsections,sections={1-7}]
+\note{Select a section title to jump to that part of the presentation.}
+\end{frame}
+
+\sectioncover{Introduction}{From charged-particle motion to an averaged transport equation}{03}{1}
+
+% Original slide 4
+\begin{frame}{From cosmic rays to a density equation}
+\begin{columns}[T]
+\begin{column}{.40\textwidth}
+\includegraphics[width=\linewidth]{assets/cosmic-rays.png}
+{\tiny\color{muted}Concept illustration of cosmic-ray propagation.}
+\end{column}
+\begin{column}{.56\textwidth}
+\begin{itemize}
+\item A source injects energetic charged particles.
+\item Scattering in turbulent magnetic fields produces diffusion on larger scales.
+\item Continuous losses change particle energies before detection.
+\end{itemize}
+\[
+N(\vect x,E,t)\dd V\dd E
+=\text{expected particle number}.
+\]
+The PDE evolves an averaged number density.
+\keypoint{The observed spectrum reflects both the source and propagation.}
+\end{column}
+\end{columns}
+\input{notes/04.tex}
+\end{frame}
+
+% Original slide 5: split the same equation into labeled physical processes.
+\begin{frame}{The full transport framework}
+\context{Transport equation for the particle density per unit momentum $\psi(\vect x,p,t)$.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,
+ term/.style={font=\large,inner sep=1pt},
+ process/.style={draw,rounded corners=1pt,align=center,font=\small,inner sep=4pt,minimum height=.65cm},
+ leader/.style={-{Stealth[length=1.3mm]},thin}]
+\node[term,anchor=west] at (0,0) {$\partial_t\psi={}$};
+\node[term,text=KUblue] (space) at (3.5,0) {$\nabla\!\cdot\!(\mathbf D\nabla\psi)$};
+\node[term,text=muted] (wind) at (6.6,0) {$-\nabla\!\cdot\!(\vect v\psi)$};
+\node[term,text=violet!75!black] (momentum) at (11.2,0)
+ {$+\partial_p\!\left[p^2D_{pp}\,\partial_p\!\left(\frac{\psi}{p^2}\right)\right]$};
+\node[process,draw=KUblue,fill=KUblue!9,text=KUblue] (lspace) at (3.5,1.15) {Spatial diffusion};
+\node[process,draw=muted,fill=muted!9,text=muted] (lwind) at (6.6,1.15) {Convection\\(winds)};
+\node[process,draw=violet!75!black,fill=violet!9,text=violet!75!black] (lmomentum) at (11.2,1.15)
+ {Momentum diffusion\\(reacceleration)};
+\draw[leader,KUblue] (lspace.south)--(space.north);
+\draw[leader,muted] (lwind.south)--(wind.north);
+\draw[leader,violet!75!black] (lmomentum.south)--(momentum.north);
+
+\node[term,text=accent] (cool) at (3.4,-2.2) {$-\partial_p(\dot p\,\psi)$};
+\node[term,text=teal!80!black] (adiabatic) at (7.35,-2.2)
+ {$+\partial_p\!\left[\frac p3(\nabla\!\cdot\!\vect v)\psi\right]$};
+\node[term,text=green!45!black] (source) at (11.05,-2.2) {$+q$};
+\node[term,text=red!65!black] (reaction) at (13,-2.2) {$+\mathcal R$};
+\node[process,draw=accent,fill=accent!9,text=accent] (lcool) at (3.4,-3.4) {Continuous losses\\(cooling)};
+\node[process,draw=teal!80!black,fill=teal!9,text=teal!80!black] (ladiabatic) at (7.35,-3.4)
+ {Adiabatic\\momentum change};
+\node[process,draw=green!45!black,fill=green!9,text=green!45!black] (lsource) at (11.05,-3.4) {Source};
+\node[process,draw=red!65!black,fill=red!9,text=red!65!black] (lreaction) at (13,-3.4) {Reactions};
+\draw[leader,accent] (lcool.north)--(cool.south);
+\draw[leader,teal!80!black] (ladiabatic.north)--(adiabatic.south);
+\draw[leader,green!45!black] (lsource.north)--(source.south);
+\draw[leader,red!65!black] (lreaction.north)--(reaction.south);
+\end{tikzpicture}
+\end{center}
+\input{notes/05.tex}
+\end{frame}
+
+% Original slide 7
+\begin{frame}{Three controlled transport models}
+\context{The evolution is linear and source-free. Initial injection is encoded in $N(\vect x,E,0)$.}
+\renewcommand{\arraystretch}{1.7}
+\begin{tabular}{cll}
+\toprule
+Model & Equation & Mechanism\\\midrule
+I & $\partial_tN=D_0\nabla^2N$ & Constant diffusion\\
+II & $\partial_tN=D(E)\nabla^2N$ & Energy-dependent diffusion\\
+III & $\partial_tN=D(E)\nabla^2N+\partial_E[b(E)N]$ & Diffusion and cooling\\\bottomrule
+\end{tabular}
+\[
+D_0=0.01,\qquad D(E)=0.01 E^{1/2},\qquad b(E)=0.1E^2,\qquad Q=0.
+\]
+\keypoint{Energy-dependent coefficients couple the coordinates while keeping the PDE linear in $N$.}
+\input{notes/07.tex}
+\end{frame}
+
+
+\begin{frame}{Cooling is inflow minus outflow in energy}
+\compactmath
+\context{At a fixed spatial point, existing particles lose energy and move toward lower $E$.}
+\[
+\boxed{b(E)=-\frac{\mathrm dE}{\mathrm dt}>0},
+\qquad b(E)=b_0E^2=0.1E^2\quad\text{in Model III}.
+\]
+$b(E)$ is the energy lost per particle per unit time. Multiplying by the density gives the crossing rate $b(E)N(E,t)$ at an energy boundary.
+\[
+\frac{\mathrm d}{\mathrm dt}\int_{E_a}^{E_b}N(E,t)\dd E
+=
+\underbrace{b(E_b)N(E_b,t)}_{\text{inflow from higher energy}}
+\quad-\quad
+\underbrace{b(E_a)N(E_a,t)}_{\text{outflow to lower energy}}.
+\]
+The local conservation equation is
+\[
+\partial_tN+\partial_E\!\left[\frac{\mathrm dE}{\mathrm dt}N\right]=0
+\quad\Longrightarrow\quad
+\boxed{\partial_tN=\partial_E[b(E)N].}
+\]
+\keypoint{Cooling redistributes particles in energy. Population leaves an energy interval through its lower boundary.}
+\input{notes/cooling-origin.tex}
+\end{frame}

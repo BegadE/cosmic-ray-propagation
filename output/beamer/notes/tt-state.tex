@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item A tensor here is an array with several indices. A tensor train factors the density array into four smaller arrays, one for each physical coordinate.
+\item Each core has a left bond, physical index and right bond. Fixing its physical index selects a small matrix; multiplying the four selected matrices returns a scalar density value. Bond indices are summed.
+\item A product of four coordinate functions gives a rank-one train directly. A sum of products gives a sum of trains, followed by SVD rounding. Initial cores are constructed from the prescribed functions without forming a large full array.
+\item Core entries are algebraic factors and can be signed. They are not individual particle populations. Only their contraction represents the sampled density.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\item \texttt{python\_implementation/cosmic\_rays/model.py}.
+\end{itemize}}

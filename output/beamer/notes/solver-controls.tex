@@ -1,0 +1,15 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 35 seconds.
+\item The global diffusion residual target is 1e-9. Local SVD truncation and local CG relative tolerance are 1e-13, with maximum state rank 64 and at most twelve complete forward/backward sweeps.
+\item CG uses zero absolute tolerance, a diagonal preconditioner and at most one thousand iterations. Dense local systems are used through 512 unknowns; MPO dense solves use Cholesky while the Kronecker solver uses a general dense solve.
+\item Operator quantization uses 1e-13 local relative tolerance. These numerical parameters describe the implementation and are separate from theoretical minimal ranks.
+\item Failed residual or local-solver checks raise an error. A converged discrete linear solve can still have discretization error relative to the continuous PDE; that is measured with the weighted benchmark norm.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\end{itemize}}

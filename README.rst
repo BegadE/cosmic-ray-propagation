@@ -13,6 +13,11 @@ localized initial densities. All settings are in the left sidebar.
 `Open the interactive lab <https://begade.github.io/cosmic-ray-propagation/>`_
 or browse the `GitHub repository <https://github.com/BegadE/cosmic-ray-propagation>`_.
 
+Read the `project report <https://github.com/BegadE/cosmic-ray-propagation/blob/main/output/pdf/cosmic_ray_propagation_report.pdf>`_
+or the `course presentation <https://github.com/BegadE/cosmic-ray-propagation/blob/main/output/pdf/cosmic_ray_propagation_beamer.pdf>`_.
+The report explains the web app's data export, browser implementation,
+and GitHub Pages publication in Section 6.6.
+
 View the lab locally
 -------------------
 The committed docs directory is a complete static website, including all

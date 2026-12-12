@@ -1,20 +1,32 @@
-\section{Numerical Solution in Tensor-Train Form}
+\sectionstart
+\section{Tensor Representations and Linear Solvers}\label{sec:tensors}
 
-The full-grid scheme gives a concrete discrete problem. We now change how its density and operators are represented. The PDE, finite differences, boundary conditions, and time steps remain the same. This makes it possible to separate the effect of compression from a change in the numerical method.
+The discrete problem is now fixed. We change how its density and operators are represented, as summarized in Table~\ref{tab:methods}. TT and QTT describe states; MPO describes an operator. These choices are used together, rather than being four competing discretizations.
 
+\begin{table}[htbp]
+\centering\small\renewcommand{\arraystretch}{1.13}
+\caption{The state, diffusion operator, and cooling operation in each implementation.}
+\label{tab:methods}
+\begin{tabularx}{\linewidth}{@{}l*{3}{>{\raggedright\arraybackslash}X}@{}}\toprule
+Method & Density state & Diffusion solve & Cooling\\\midrule
+Full grid & $n^3m$ values & Sparse spatial LU blocks & Bidiagonal solve per spatial point\\
+TT/Kronecker & Four TT cores & Two-site DMRG on product terms & Bidiagonal solve on energy core\\
+TT/MPO & Four TT cores & Two-site DMRG on MPO cores & Same energy-core solve\\
+QTT/MPO & Binary TT cores & Two-site DMRG on binary MPO & Apply binary cooling map and round\\\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
 \subsection{A tensor is a multidimensional array}
 
 At a fixed time, the values $N_{ijkq}$ form a four-dimensional array. Such an array is a \vocab{tensor}. In this context, the word does not require the coordinate-transformation rules used for physical tensors such as the diffusion tensor. It refers to an array with several indices.
 
-The connection to familiar matrix approximation is useful. A matrix $M$ can be written using its singular value decomposition,
+The matrix analogy is a truncated singular value decomposition (SVD):
 \[
-M=U\Sigma V^{\mathsf T}.
-\]
-Keeping only the largest $r$ singular values gives
-\[
+M=U\Sigma V^{\mathsf T},\qquad
 M_{ij}\approx\sum_{\alpha=1}^{r}U_{i\alpha}\sigma_\alpha V_{j\alpha}.
 \]
-If $r$ is small, the two factors store fewer numbers than the original matrix. The tensor-train construction extends this idea by applying matrix factorizations to successive groupings of an array's indices \cite{oseledets2011}.
+Small $r$ reduces storage. TT extends this factorization to successive
+groupings of an array's indices \cite{oseledets2011}.
 
 \subsection{The four-core construction}
 
@@ -82,24 +94,78 @@ Orthogonalization of the cores lets this local information control the tensor ap
 \]
 A \vocab{rounding} operation uses these factorizations to reduce the ranks of an existing train while controlling its approximation error \cite{oseledets2011}.
 
-Constructing a large full array solely to compress it would defeat an important purpose of the method. Our benchmark initial data are sums of products of coordinate functions, so their cores can be constructed directly. A rank-one initial condition has one vector per coordinate. A finite sum can be formed through TT addition and then rounded. Full reconstruction is used for final errors and selected plots, outside solver timing.
+Our initial data are sums of products, so their cores are constructed directly without forming a full array. A rank-one state uses one vector per coordinate; finite sums use TT addition and rounding. Diagnostic reconstruction is limited to manageable grids and selected plots, outside solver timing. On finer grids, modal errors use weighted contractions and localized errors are accumulated by energy slice.
 
 \subsection{Representing the discrete operators}
 
-A matrix acting on a tensor can itself be represented as a tensor train, with an input and an output index at each core. This is called a \vocab{TT matrix}, or a \vocab{matrix product operator}.
+A \vocab{TT matrix}, or \vocab{matrix product operator} (MPO), gives each operator core an input and an output index.
 
 For example, $\mathsf L_x\otimes\Id_y\otimes\Id_z\otimes\mathsf D_E$ is a single product of four coordinate operators. The complete diffusion operator is the sum
-\begin{align}
+\begin{equation}
+\begin{aligned}
 \mathsf L_D={}&\mathsf L_x\otimes\Id_y\otimes\Id_z\otimes\mathsf D_E
-otag\\
+\\
 &+\Id_x\otimes\mathsf L_y\otimes\Id_z\otimes\mathsf D_E
-otag\\
+\\
 &+\Id_x\otimes\Id_y\otimes\mathsf L_z\otimes\mathsf D_E.
+\end{aligned}
 \label{eq:TT-LD}
-\end{align}
+\end{equation}
 Each term is easy to represent without forming the global matrix. Their sum, together with the identity, defines the CN matrix $\mathsf A_D=\Id-\tau\mathsf L_D/2$ in TT-matrix form.
 
 We form the right-hand side by applying $\mathsf B_D$ to the current train. Applying a general TT matrix or adding a source can increase intermediate ranks, so the implementation must specify its rounding tolerances. A small operator representation does not guarantee that the solution of the resulting system also has small ranks.
+
+\subsection{Ordinary TT, MPO, and quantized TT}
+
+An ordinary TT density has four cores, one per coordinate. Its diffusion
+operator can be stored as Kronecker products or as an MPO with four-index
+cores: left bond, output, input, and right bond. Both operator formats
+represent the same matrix exactly \cite{oseledets2011}.
+
+For example, write $\mathsf K_j=-\Delta t\mathsf L_j/4$. A bond-two MPO for the CN
+left matrix consists of the block cores
+\[
+[\Id_x\ \mathsf K_x],\quad
+\begin{bmatrix}\Id_y&\mathsf K_y\\0&\Id_y\end{bmatrix},\quad
+\begin{bmatrix}\Id_z&\mathsf K_z\\0&\Id_z\end{bmatrix},\quad
+\begin{bmatrix}\Id_E\\\mathsf D_E\end{bmatrix}.
+\]
+Contracting the blocks gives $\Id-\Delta t\mathsf L_D/4$. Reversing the
+coefficient sign gives the CN right matrix. The vector remains a four-core TT.
+
+QTT means \vocab{quantized tensor train}, not quantum tensor train. A coordinate
+index of size $2^\ell$ is written using $\ell$ binary indices. We order bits
+from most to least significant within $x$, then $y$, then $z$, then $E$.
+The state is a TT over these binary modes and its operators are quantized
+MPOs. The six grids in our comparison have 10, 14, 18, 22, 26, and 30 state
+cores, respectively, whereas ordinary TT has four. This can reduce storage but introduces more cores and potentially
+larger ranks; it does not guarantee faster solves \cite{khoromskij2009}.
+
+For cubic grids with binary-compatible sizes, the QTT state stores
+\begin{equation}
+\sum_{k=1}^{d}2\rho_{k-1}\rho_k,\qquad
+ d=3\log_2n+\log_2m,\qquad \rho_0=\rho_d=1.
+\label{eq:QTT-storage}
+\end{equation}
+At $n=128,m=512$, this is a chain of 30 binary cores. Comparing ranks alone
+with four-core TT omits both the physical dimensions and the chain length.
+
+Our QTT implementation splits the ordinary TT and MPO cores by SVD without
+forming a global matrix. Diffusion uses the same two-site MPO/DMRG solve.
+Cooling acts on several energy-bit cores: we construct the $m\times m$
+energy CN map by backward substitution, quantize it, apply it, and round the
+result. This is full QTT time evolution, not compression of a finished full
+solution. Constructing this small energy matrix costs $O(m^2)$ storage, so
+this implementation does not claim logarithmic complexity in every stage.
+
+The MPO contractions implement the two-site variational formulation.
+Local systems of at most 512 unknowns use a dense solve (Cholesky for MPO);
+larger systems use matrix-free preconditioned conjugate gradients (CG). This permits
+finer grids without assembling large local matrices. All tensor solvers
+use residual tolerance $10^{-9}$, truncation tolerance $10^{-13}$, rank cap
+64, and at most 12 complete sweeps. CG uses relative tolerance $10^{-13}$,
+zero absolute tolerance, and at most 1000 iterations. MPO quantization uses
+$10^{-13}$ relative local tolerance. Failed residual checks raise errors.
 
 \subsection{Why DMRG is a linear solver here}
 
@@ -112,6 +178,12 @@ Our task during a diffusion substep is
 \vect f=\mathsf B_D\vect n^{\mathrm{old}}.
 \label{eq:TT-linear-system}
 \end{equation}
+\readingnote{DMRG input and output.}{The diffusion operator $\mathsf A_D$,
+the known compressed right-hand side $\vect f$, an initial train, and solver
+controls enter the solve. Updated density cores representing $\vect u$ and
+a residual history leave it. The operator cores stay fixed; only a neighboring
+pair of solution cores is flattened for a local solve.}
+
 We are solving a linear equation, not looking for a ground-state eigenvector. Since $\mathsf A_D$ is symmetric positive definite, its solution uniquely minimizes
 \begin{equation}
 \mathcal J(\vect u)=\frac12\vect u^{\mathsf T}\mathsf A_D\vect u
@@ -154,7 +226,7 @@ Next, reshape $Y$ into a matrix with dimensions
 \[
 (r_{k-1}n_k)\times(n_{k+1}r_{k+1}),
 \]
-take its SVD, and split it back into two cores. The number of retained singular values determines their shared rank. Optimizing two cores together therefore permits rank adaptation. In contrast, a plain one-core ALS sweep has no mechanism to increase a fixed set of ranks \cite{holtz2012}.
+take its SVD, and split it back into two cores. The number of retained singular values determines their shared rank. Optimizing two cores together therefore permits rank adaptation. In contrast, a plain one-core alternating linear scheme (ALS) sweep has no mechanism to increase a fixed set of ranks \cite{holtz2012}.
 
 \subsection{The DMRG sweep and stopping criterion}
 
@@ -174,7 +246,7 @@ and continue until the requested tolerance is reached or the sweep limit is repo
 \end{enumerate}
 For a zero right-hand side in this positive-definite problem, the solution is zero and can be handled directly. The driver must distinguish failure to meet the residual tolerance from successful convergence.
 
-Rank caps, truncation thresholds, and sweep counts are numerical parameters. They are recorded with the results. Residual-enrichment methods such as AMEn provide another rank-adaptive approach \cite{dolgov2014}, but the primary method here is the two-site DMRG/MALS linear solve.
+The rank cap, truncation thresholds, and sweep limit are recorded numerical parameters. Alternating minimal energy (AMEn) is an alternative rank-adaptive method \cite{dolgov2014}; this study uses two-site DMRG/MALS.
 
 Keeping the cooling update separate is also useful mathematically. A monolithic matrix combining diffusion and one-way energy transport is generally nonsymmetric. The positive-definite quadratic argument above would not apply unchanged to that matrix. Our DMRG formulation is specifically justified for the implicit diffusion matrices that occur in the chosen split method.
 
@@ -206,17 +278,17 @@ Start with an exact representation having minimal TT ranks. Equation \eqref{eq:T
 
 This observation gives a precise interpretation of rank-growth experiments. A cooling law $b_0E^2$ does not by itself force the ranks of a single homogeneous energy update to grow. Source addition and energy-dependent spatial evolution can require additional components. Approximation tolerances also affect the ranks retained in practice. We must therefore measure the ranks of the complete calculation instead of assuming that cooling necessarily raises them.
 
-\subsection{A common full-grid and TT evolution}
-
-Both solvers use the three operations in Section~4. In the full-grid version, diffusion is solved with conventional sparse linear algebra and cooling along each spatial energy line. In the TT version, diffusion uses Eq.~\eqref{eq:TT-linear-system} and cooling uses Eq.~\eqref{eq:TT-cooling}. The source, time steps, and boundary values remain identical.
-
-The implementations share the functions that generate spatial stencils, energy coefficients, initial data, and reference solutions. This reduces the possibility that an apparent compression error actually comes from different model definitions. Boundary nodes that are prescribed zero are eliminated consistently in both representations.
-
-The project implementation uses PyTorch contractions and factorizations in an explicit two-site linear solver. The MPO solver follows the lecture's contraction format directly in PyTorch. Small dense reconstructions remain useful for checking an operator or a single update. They must not be hidden inside the large-grid solver, because doing so would restore the full-grid storage cost.
+\subsection{A common full-grid and tensor evolution}
+All implementations use the sequence in Section~\ref{sec:discrete}, sharing
+functions for stencils, cooling coefficients, initial data, and references.
+Zero boundary nodes are eliminated consistently. PyTorch contractions and
+factorizations implement the explicit two-site tensor solvers. Small dense
+reconstructions check operators and updates; they are excluded from the
+large-grid evolution and from solver timing.
 
 \subsection{Separating the errors in the comparison}
 
-Let $N_*$ be an exact reference sampled on a grid, $N_h$ the conventional numerical solution, and $N_{h,\TT}$ the TT solution using the same grid and time stepping. Define a quadrature-weighted norm by
+Let $N_*$ be the continuous reference sampled on the grid, $N_s$ the solution from solver $s$, and $v=(v_{ijkq})$ any grid array. Define its quadrature-weighted norm by
 \begin{equation}
 \norm{v}_{2,w}^2=
 \sum_{i,j,k,q}w_i^xw_j^yw_k^zw_q^E\,|v_{ijkq}|^2.
@@ -241,55 +313,10 @@ reference must have nonzero norm. Pointwise division by density is avoided
 because density vanishes at the boundaries. The same metric applies to the
 single, multimode, and localized cases.
 
-The DMRG residual $\|Ax-b\|_F/\|b\|_F$ is an internal algebraic stopping test.
+The DMRG residual $\rho$ in Eq.~\eqref{eq:TT-residual} is an internal algebraic stopping test.
 It is neither a PDE error nor the weighted spatial--energy norm. Direct
 full-versus-tensor comparisons remain code checks, not additional main-result
 error columns.
-
-\subsection{Ordinary TT, MPO, and quantized TT}
-
-These names describe different parts of a calculation. An ordinary TT stores
-the density with four cores, one each for $x,y,z,E$. An MPO stores a linear
-operator with four-index cores: left bond, output index, input index, right
-bond. Consequently, a TT density and an MPO operator are normally used
-\emph{together}. The current Kronecker representation and an MPO can describe
-the same diffusion matrix exactly \cite{oseledets2011}.
-
-For example, write $K_j=-\Delta t\mathsf L_j/4$. A bond-two MPO for the CN
-left matrix consists of the block cores
-\[
-[\Id_x\ K_x],\quad
-\begin{bmatrix}\Id_y&K_y\\0&\Id_y\end{bmatrix},\quad
-\begin{bmatrix}\Id_z&K_z\\0&\Id_z\end{bmatrix},\quad
-\begin{bmatrix}\Id_E\\\mathsf D_E\end{bmatrix}.
-\]
-Contracting the blocks gives $\Id-\Delta t\mathsf L_D/4$. Reversing the
-coefficient sign gives the CN right matrix. The vector remains a four-core TT.
-
-QTT means \vocab{quantized tensor train}, not quantum tensor train. A coordinate
-index of size $2^\ell$ is written using $\ell$ binary indices. We order bits
-from most to least significant within $x$, then $y$, then $z$, then $E$.
-The state is a TT over these binary modes and its operators are quantized
-MPOs. The six grids in our comparison have 10, 14, 18, 22, 26, and 30 state
-cores, respectively, whereas ordinary TT has four. This can reduce storage but introduces more cores and potentially
-larger ranks; it does not guarantee faster solves \cite{khoromskij2009}.
-
-Our QTT implementation splits the ordinary TT and MPO cores by SVD without
-forming a global matrix. Diffusion uses the same two-site MPO/DMRG solve.
-Cooling acts on several energy-bit cores: we construct the $m\times m$
-energy CN map by backward substitution, quantize it, apply it, and round the
-result. This is full QTT time evolution, not compression of a finished full
-solution. Constructing this small energy matrix costs $O(m^2)$ storage, so
-this implementation does not claim logarithmic complexity in every stage.
-
-The MPO contractions follow the lecture's two-site variational formulation.
-Local systems of at most 512 unknowns use a dense solve (Cholesky for MPO);
-larger systems use matrix-free preconditioned CG. This extension permits
-finer grids than the lecture's dense-only implementation. All tensor solvers
-use residual tolerance $10^{-9}$, truncation tolerance $10^{-13}$, rank cap
-64, and at most 12 complete sweeps. CG uses relative tolerance $10^{-13}$,
-zero absolute tolerance, and at most 1000 iterations. MPO quantization uses
-$10^{-13}$ relative local tolerance. Failed residual checks raise errors.
 
 \subsection{Cost measurements}
 Runtime includes setup and evolution, excluding imports, final reconstruction,

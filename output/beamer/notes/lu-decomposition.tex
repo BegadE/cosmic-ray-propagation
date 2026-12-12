@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Backup discussion outside the timed main route.
+\item LU records Gaussian elimination as lower- and upper-triangular factors. The displayed three-by-three pattern illustrates triangular structure; it is not an additional numerical benchmark.
+\item Sparse LU uses permutation matrices P and Q to reorder rows and columns. These reorderings help control fill and numerical behavior. Define P A Q equal to L U; then the reordered unknown z equals Q transpose u.
+\item Solve L y equals P f by forward substitution, U z equals y by backward substitution, then restore u equals Q z. The factorization is reused while the right-hand side changes.
+\item The lower factor is shown with unit diagonal, the usual convention for this LU description. The upper diagonal is nonzero for the nonsingular diffusion system.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/operators.py}, sparse LU factorization and solves.
+\end{itemize}}

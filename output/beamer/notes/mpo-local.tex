@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item Initialize the unknown cores from the current state, orthogonalize them and activate two neighbors. The frame notation still gives u equals F y.
+\item An MPO environment carries a bra state bond, an operator bond and a ket state bond. Contract all fixed cores to the left and right into these environments.
+\item The local matrix entry follows by summing the two active MPO cores against the left and right environments. The result is exactly the projected matrix F transpose A F for that frame.
+\item Project the known right-hand side through the fixed state frame. Solve the resulting system for the merged pair.
+\item For at most 512 local unknowns, the code uses a Cholesky factorization of the symmetrized local matrix and two triangular solves. For larger pairs, diagonal-preconditioned conjugate gradients uses contracted matrix-vector products.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\end{itemize}}

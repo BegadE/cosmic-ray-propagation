@@ -1,0 +1,277 @@
+\sectioncover{Results across models and profiles}{Every model, every initial profile, with common method colors}{38}{5}
+
+\begin{frame}{What the benchmarks compare}
+\setlength{\medskipamount}{3pt}
+\context{Each benchmark covers all nine combinations of three transport models and three initial density profiles.}
+\begin{columns}[T]
+\begin{column}{.46\textwidth}
+\textbf{Transport models}
+\medskip
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{ll}
+\toprule
+Model & Physics\\\midrule
+I & Constant diffusion\\
+II & Energy-dependent diffusion\\
+III & Diffusion and cooling\\\bottomrule
+\end{tabular}
+\medskip
+
+\textbf{Initial density profiles}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Single spatial mode.
+\item Specified three-mode combination.
+\item Localized sine-windowed Gaussian product.
+\end{itemize}
+\end{column}
+\begin{column}{.50\textwidth}
+\textbf{Five benchmarks}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Accuracy:} weighted relative error against the continuous reference (\%).
+\item \textbf{Runtime:} setup and evolution time (s).
+\item \textbf{Density storage:} final density array or core storage (KiB).
+\item \textbf{Stored ranks:} largest final internal state rank.
+\item \textbf{Process memory:} peak resident memory (MiB).
+\end{itemize}
+\end{column}
+\end{columns}
+\medskip
+{\small Methods: full-grid LU, TT/Kronecker, TT/MPO and QTT/MPO.\par
+Full-grid LU runs through $n=16$; tensor methods run through $n=128$, with $m=4n$.}
+\input{notes/results-overview.tex}
+\end{frame}
+
+\topiccover{Accuracy}
+
+% Original slide 39
+\begin{frame}{Accuracy: single mode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/error-single.pdf}
+\input{notes/39.tex}
+\end{frame}
+
+% Original slide 40
+\begin{frame}{Accuracy: multimode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/error-multimode.pdf}
+\input{notes/40.tex}
+\end{frame}
+
+% Original slide 41
+\begin{frame}{Accuracy: localized}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/error-localized.pdf}
+\input{notes/41.tex}
+\end{frame}
+
+\begin{frame}{Accuracy: comparison across all profiles}
+\context{Final weighted error (\%) at $n=128$, using TT/MPO. The tensor-method curves agree to the displayed precision.}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lrrr}
+\toprule
+Initial profile & Model I & Model II & Model III\\\midrule
+Single mode & 0.000292 & 0.000317 & 0.000363\\
+Multimode & 0.000328 & 0.000357 & 0.000399\\
+Localized & 0.014865 & 0.015456 & 0.015510\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item All four methods agree on their shared grids. Changing the tensor format preserves the accuracy of the discrete scheme.
+\item Localized data have much larger error than modal data because their narrow peak contains many spatial frequencies.
+\item Refinement changes space and energy together at fixed $\Delta t$. The observed convergence does not isolate temporal order.
+\end{itemize}
+\input{notes/summary-error.tex}
+\end{frame}
+
+% Original slide 42
+\topiccover{Runtime}
+
+\begin{frame}{Runtime: single mode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/runtime-single.pdf}
+\input{notes/42.tex}
+\end{frame}
+
+% Original slide 43
+\begin{frame}{Runtime: multimode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/runtime-multimode.pdf}
+\input{notes/43.tex}
+\end{frame}
+
+% Original slide 44
+\begin{frame}{Runtime: localized}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/runtime-localized.pdf}
+\input{notes/44.tex}
+\end{frame}
+
+\begin{frame}{Runtime: comparison across all profiles}
+\context{At $n=128$, the ratio $t_{\mathrm{TT/MPO}}/t_{\mathrm{QTT}}$ exceeds one when QTT is faster. Each timing is one run.}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lrrr}
+\toprule
+Initial profile & Model I & Model II & Model III\\\midrule
+Single mode & 0.07 & 0.10 & 0.10\\
+Multimode & 0.18 & 0.30 & 0.29\\
+Localized & 0.16 & 2.02 & 2.00\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item TT/MPO is faster than TT/Kronecker in all nine finest-grid cases. Their density representation is the same, but operator contractions differ.
+\item For single-mode and multimode states, low ordinary TT ranks keep the four-core methods inexpensive. QTT has a longer binary chain.
+\item For localized Models II and III, QTT is about twice as fast as TT/MPO. This crossover is specific to these measured implementations and states.
+\end{itemize}
+\input{notes/summary-runtime.tex}
+\end{frame}
+
+% Original slide 45
+\topiccover{Density storage}
+
+\begin{frame}{Density storage: single mode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/storage-single.pdf}
+\input{notes/45.tex}
+\end{frame}
+
+% Original slide 46
+\begin{frame}{Density storage: multimode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/storage-multimode.pdf}
+\input{notes/46.tex}
+\end{frame}
+
+% Original slide 47
+\begin{frame}{Density storage: localized}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/storage-localized.pdf}
+\input{notes/47.tex}
+\end{frame}
+
+\begin{frame}{Density storage: comparison across all profiles}
+\context{Final state storage (KiB) at $n=128$. Ranges cover Models I--III and exclude operators and workspaces.}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lrr}
+\toprule
+Initial profile & Ordinary TT & QTT\\\midrule
+Single mode & 7.00 & 3.23--4.83\\
+Multimode & 29.00 & 11.95--14.17\\
+Localized & 19.00--180.00 & 27.22--202.47\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item TT/Kronecker and TT/MPO use the same density storage. Single-mode and multimode ordinary ranks remain small.
+\item QTT stores the modal states more compactly, while ordinary TT stores the localized states more compactly on this grid.
+\item The localized QTT runtime advantage accompanies a slightly larger final state. Fewer density bytes do not by themselves imply a faster solve.
+\end{itemize}
+\input{notes/summary-storage.tex}
+\end{frame}
+
+% Original slide 48
+\topiccover{Stored ranks}
+
+\begin{frame}{Stored ranks: single mode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/rank-single.pdf}
+\input{notes/48.tex}
+\end{frame}
+
+% Original slide 49
+\begin{frame}{Stored ranks: multimode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/rank-multimode.pdf}
+\input{notes/49.tex}
+\end{frame}
+
+% Original slide 50
+\begin{frame}{Stored ranks: localized}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/rank-localized.pdf}
+\input{notes/50.tex}
+\end{frame}
+
+\begin{frame}{Stored ranks: comparison across all profiles}
+\context{Largest final state ranks at $n=128$ across Models I--III. QTT adds cuts within coordinates, and stored ranks depend on tolerance.}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lrr}
+\toprule
+Initial profile & Ordinary TT maximum & QTT maximum\\\midrule
+Single mode & 1 & 5--8\\
+Multimode & 3 & 8--10\\
+Localized & 3--9 & 21--49\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Exact ordinary ranks are $(1,1,1)$ for the single mode and $(2,3,3)$ for the specified multimode state.
+\item Localized data start at ordinary rank one. Energy-dependent spreading creates space--energy correlations in Models II and III.
+\item In Model I, the discrete CN multiplier can create spatial rank even though continuous constant diffusion stays separated.
+\end{itemize}
+\input{notes/summary-rank.tex}
+\end{frame}
+
+% Original slide 51
+\topiccover{Process memory}
+
+\begin{frame}{Process memory: single mode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/peak-single.pdf}
+\input{notes/51.tex}
+\end{frame}
+
+% Original slide 52
+\begin{frame}{Process memory: multimode}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/peak-multimode.pdf}
+\input{notes/52.tex}
+\end{frame}
+
+% Original slide 53
+\begin{frame}{Process memory: localized}
+\centering
+\includegraphics[width=\textwidth,height=.72\paperheight,keepaspectratio]{assets/peak-localized.pdf}
+\input{notes/53.tex}
+\end{frame}
+
+\begin{frame}{Process memory: comparison across all profiles}
+\context{Peak resident memory (MiB) at $n=128$, before reconstruction. Ranges cover Models I--III.}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lrrr}
+\toprule
+Initial profile & TT/Kronecker & TT/MPO & QTT/MPO\\\midrule
+Single mode & 258.3--259.8 & 264.8--265.1 & 271.6--278.2\\
+Multimode & 286.5--290.4 & 289.1--292.7 & 271.9--278.4\\
+Localized & 298.1--842.9 & 303.3--729.6 & 278.6--298.8\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item Modal process peaks remain near the numerical-library baseline, although final density storage is only a few KiB.
+\item Localized Model III peaks near 299 MiB for QTT and 716 MiB for TT/MPO. Its QTT density is slightly larger, so the gap concerns other solver costs.
+\item Full-grid energy-dependent diffusion caches distinct spatial LU factors and stops at $n=16$. Process peaks include operators and temporary arrays.
+\end{itemize}
+\input{notes/summary-peak.tex}
+\end{frame}
+
+% Original slide 54
+
+
+% Original slide 55
+
+
+% Original slide 56
+

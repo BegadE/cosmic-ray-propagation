@@ -1,0 +1,15 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item The independent audit evolves sine-basis coefficients using the same discrete CN multipliers and energy recurrence, without the DMRG algorithm. Modal references use invariant subspaces. Fine localized references compare converged coordinate expansions.
+\item A globally rounded approximation is constructive evidence of achievable ranks at a chosen tolerance, not a proof of mathematically minimal ranks.
+\item The saved localized QTT output has maximum rank 48. Rounding at a global relative 1e-9 budget gives maximum rank 32, while the state agrees with the independent discrete reference to about 5.65e-11 relative Frobenius error.
+\item A diffusion half-step multiplies localized sine coefficients by a rational function of the sum of spatial eigenvalues. That multiplier does not factor across coordinates, so discrete CN can create spatial coupling even in localized Model I. Its space-versus-energy rank still remains one.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item python\_implementation/rank\_audit/README.txt
+\item python\_implementation/rank\_audit/ranks.json
+\item python\_implementation/rank\_audit/qtt\_spot\_check.json
+\item python\_implementation/audit\_ranks.py
+\end{itemize}}

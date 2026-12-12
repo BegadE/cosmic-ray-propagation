@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 50 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item The conventional solver handles all density entries using sparse linear algebra. On small grids, cached sparse LU is efficient, but factorization memory grows rapidly. That is why the measured full-grid comparison stops at n=16.
+\item The ordinary TT/Kronecker implementation contracts each coordinate-product term with the fixed outside cores. It forms or applies a smaller projected operator while keeping the global density compressed.
+\item F denotes the linear frame built from the fixed cores. We will derive this projected system after explaining MPO and QTT, then show how DMRG moves the active pair through the chain.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/05\_tensor\_train.tex
+\item Implementation: cosmic\_rays/tensor\_train.py and solvers.py
+\end{itemize}}

@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item Apply the same old/new rate average to the interval-balance equation. Rearrange without introducing additional row-normalization coefficients.
+\item Use the unscaled convention throughout these slides: A cooling equals M minus tau over two times K, and B cooling equals M plus tau over two times K.
+\item The implementation divides each row by its interval half-width to obtain the equivalent one-plus-Cq and one-minus-Uq coefficients. This scaling is optional algebra and leaves the solution unchanged.
+\item Both matrices are upper bidiagonal. Form f from B times the old density. The diagonal of A is half the sum of the positive interval width and tau beta q, so backward substitution is well defined.
+\item Start from the prescribed zero upper boundary and determine successively lower-energy values. Apply the same operation at every spatial point.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item Shared cooling implementation: \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\end{itemize}}

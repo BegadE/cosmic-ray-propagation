@@ -1,0 +1,15 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item The matrix T cooling is now stored as a binary MPO, also called a QTT matrix. The input density is a QTT state, not a matrix.
+\item All energy bits together represent the energy vectors. Contract each operator input bit with the corresponding state bit to obtain updated state cores. Operator bonds connect these contractions and encode coupling among the bits.
+\item This applies T cooling to the represented vector without reconstructing that vector or flattening the core parameters. Spatial identity factors preserve the spatial coordinates.
+\item Combine operator and state bonds during application, then round the resulting train. Rounding compresses the representation after the cooling update.
+\item Finish with the second diffusion solve using DMRG. Models I and II have no cooling step.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 65 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item DMRG here is a linear solver, not a ground-state eigenvector computation. The diffusion matrix A\_D is SPD, so its solution minimizes the strictly convex quadratic J in the full vector space.
+\item When the outside cores are fixed, the full density depends linearly on the merged pair y through the frame F. Substituting into J and differentiating produces the smaller projected linear system.
+\item With an orthonormal frame, F y is nonzero for nonzero y. Then y transpose F transpose A\_D F y is positive. The complete TT parameterization remains nonlinear in all cores together, so the global residual must still be monitored during sweeping.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/05\_tensor\_train.tex
+\item Holtz et al. (2012), doi:10.1137/100818893
+\end{itemize}}

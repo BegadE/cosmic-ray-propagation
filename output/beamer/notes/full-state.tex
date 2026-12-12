@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Full grid means storing every density sample, even though the operator and its factors are sparse. There are n cubed spatial samples at each of m energies.
+\item Diffusion never changes the energy index. At each energy, collect the spatial values into a vector and solve a spatial system with that energy coefficient. This block decomposition follows from L diffusion equals L spatial tensor-product D energy.
+\item The implementation assembles and factors matrices of size n cubed for each distinct diffusion coefficient. It does not factor one monolithic matrix of size n cubed times m.
+\item The sparse matrix has entries only where the finite-difference grid connects spatial neighbors. Factorizations can have additional fill entries and cost more memory than the original grid.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\end{itemize}}

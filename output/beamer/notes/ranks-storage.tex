@@ -1,0 +1,15 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item QTT has d equals 3 log2 n plus log2 m binary cores in this project. A core has rho previous times 2 times rho next entries. Sum these products, with boundary ranks one, to obtain the exact stored density entry count.
+\item Target speaking time: 40 seconds.
+\item Exact minimal ordinary TT ranks equal the matrix ranks of the three coordinate unfoldings. Stored core dimensions and approximation ranks at a chosen tolerance are separate quantities.
+\item Count the entries in the four cores to obtain the displayed storage formula. Multiply by eight bytes for the float64 density footprint. This excludes operators and solver workspaces.
+\item For the single spatial sine mode, all time-dependent energy behavior fits into the last core, so exact ordinary ranks remain one in all models.
+\item The specified three-mode state has two distinct x factors and three independent xy and energy combinations, giving exact ranks (2,3,3) on the project grids. The discrete modal subspaces are invariant.
+\item Localized initial data have rank one. Continuous constant-diffusion evolution stays separated, but discrete CN rational functions of sums of spatial eigenvalues can create spatial coupling. Model I keeps exact space-versus-energy rank one.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\item \texttt{python\_implementation/rank\_audit/README.txt}.
+\end{itemize}}

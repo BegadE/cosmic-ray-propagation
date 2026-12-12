@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item The localized initial state has ordinary rank one. Energy-dependent diffusion creates space--energy correlations in Models II and III.
+\item In Model I, continuous constant diffusion stays separated. The discrete CN multiplier does not factor over spatial directions, so stored spatial ranks can exceed one.
+\item QTT resolves additional cuts within each coordinate. Its stored maxima also depend on truncation tolerance and the sequence of operations.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=localized, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

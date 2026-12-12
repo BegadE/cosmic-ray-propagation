@@ -1,6 +1,7 @@
+\sectionstart
 \section{Analytical Solutions and Verification Benchmarks}
 
-An analytical solution gives us more than an alternative way to calculate a density. It provides a reference against which numerical error can be measured. We will construct solutions that satisfy the same box boundary conditions as the numerical problem. This avoids treating an infinite-space formula as an exact solution on a finite box.
+The references satisfy the same finite-box boundary conditions as the numerical problem. They measure error against the continuous PDE, independently of the discrete operators and time steps.
 
 All three test cases use $Q=0$. We first evolve individual spatial modes and then extend the construction to finite sums and localized initial data.
 
@@ -35,26 +36,25 @@ The first mode $(m_x,m_y,m_z)=(1,1,1)$ is nonnegative inside the box. It is ther
 
 \subsection{The initial energy spectrum}
 
-The function $g(E)$ describes how the initial particles are distributed in energy. More precisely, at a fixed spatial position, $N_{\mathrm{init}}(\mathbf x,E)\,\dd E$ is the number density with energy in the interval $[E,E+\dd E]$. Thus $g$ is an initial energy spectrum, not a continuous source term: the benchmarks in this chapter still use $Q=0$ after $t=0$.
+The factor $g(E)$ sets the initial energy distribution, rather than a source
+acting during evolution. At fixed position, $N_{\mathrm{init}}\,\dd E$ is the
+number density in an energy interval of width $\dd E$.
 
-Cosmic-ray spectra are commonly approximated by power laws. Diffusive shock acceleration motivates a source spectrum of the form $Q(E)\propto E^{-\gamma}$, with typical injection indices close to $\gamma=2$--$2.4$ \cite{blasi2013,delahaye2010}. The propagated electron spectrum is steeper because high-energy particles cool more rapidly. For example, in a spatially homogeneous, steady, loss-dominated model with $b(E)\propto E^2$,
+A power-law spectrum near $E^{-3}$ has a simple motivation. In a
+homogeneous, steady, loss-dominated model, injection $Q(E)\propto E^{-\gamma}$
+and quadratic cooling give
 \begin{equation}
-0=\frac{\partial}{\partial E}[b(E)N(E)]+Q(E)
+0=\partial_E(bN)+Q
 \quad\Longrightarrow\quad
 N(E)=\frac{1}{b(E)}\int_E^\infty Q(s)\,\dd s
 \propto E^{-(\gamma+1)}.
 \label{eq:power-law-steepening}
 \end{equation}
-An injection index near $2$ therefore gives a propagated spectrum near $E^{-3}$. This is why a spectral index $\alpha\simeq3$ is often used for high-energy Galactic electrons, although its precise value depends on the source population and propagation model \cite{delahaye2010}. We use $\alpha=3$ for the principal benchmark.
-
-At sufficiently high energy, a pure power law must end. Astrophysical source spectra are often represented with an exponential or generalized exponential cutoff,
-\begin{equation}
-g_{\mathrm{phys}}(E)\propto
-\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
-\exp\left[-\left(\frac{E}{E_{\mathrm{cut}}}\right)^\beta\right],
-\label{eq:physical-spectrum-cutoff}
-\end{equation}
-where $E_{\mathrm{cut}}$ is the characteristic cutoff energy and $\beta$ controls how sharply the spectrum turns over. An exponential cutoff approaches zero but is not exactly zero at a finite numerical boundary $E_{\max}$. For the cooling benchmark, we instead introduce the compact, smooth spectrum
+An injection index near two thus motivates our principal index $\alpha=3$
+\cite{blasi2013,delahaye2010}. This stationary example motivates the
+\emph{initial} shape; all reported evolutions are transient and source-free.
+Astrophysical exponential cutoffs generally remain nonzero at finite
+$E_{\max}$. For the cooling benchmark, we instead introduce the compact, smooth spectrum
 \begin{equation}
 g(E)=N_a\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
 \left(1-\frac{E}{E_{\max}}\right)^4,
@@ -62,6 +62,38 @@ g(E)=N_a\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
 \label{eq:initial-spectrum}
 \end{equation}
 and extend $g$ by zero above $E_{\max}$. Here $N_a>0$ fixes the density scale and $E_{\mathrm{ref}}$ is the reference energy at which the power-law normalization is defined. The polynomial cutoff imposes $g(E_{\max})=0$, so the initial condition satisfies the upper-energy boundary condition exactly. The fourth power also makes the value and the first three derivatives match the zero extension at $E_{\max}$. This is a boundary-compatible verification spectrum rather than a claim that the physical Galactic cutoff has a polynomial form.
+
+\subsection{Three initial profiles and reference coverage}\label{sec:initial-cases}
+
+The model selects the PDE; the profile selects its initial condition.
+All use $(0,1)^3\times[1,10]$ and the boundaries of Section~2. Models I and II
+need no energy boundary data, but use the same compatible spectra.
+
+Write $g_\alpha(E)=E^{-\alpha}(1-E/10)^4$. The three initial states are
+\begin{align*}
+N_{\mathrm{single}}&=\Phi_{111}g_3,\\
+N_{\mathrm{multi}}&=\Phi_{111}g_3+0.02\Phi_{212}g_{2.5}
+                       +0.015\Phi_{132}g_2,\\
+N_{\mathrm{local}}&=g_3(E)\prod_{j=x,y,z}
+ \sin(\pi x_j)\exp[-((x_j-c_j)/0.18)^2],
+\end{align*}
+where $(c_x,c_y,c_z)=(0.4,0.5,0.6)$. The sine-windowed Gaussian vanishes at each spatial boundary; its width parameter is $0.18$ (Gaussian standard deviation $0.18/\sqrt{2}$ before windowing). All amplitudes are dimensionless.
+
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{llll}\toprule
+Initial profile & Model I & Model II & Model III\\\midrule
+Single mode & Closed form & Closed form & Closed form\\
+Multimode & Finite sum & Finite sum & Finite sum\\
+Localized & Sine series & Sine series & Sine series\\\bottomrule
+\end{tabular}
+\end{center}
+Every prescribed case has an analytical representation. A sine series still
+requires controlled numerical evaluation; it is independent of the grid
+operator and time integrator being tested. The multimode profile need not
+have three visible peaks: its small higher-mode coefficients perturb a
+larger fundamental mode. ``Three modes'' describes basis components.
 
 \subsection{An exact transient solution of Model I}
 
@@ -189,48 +221,19 @@ S(E,E_s)=\frac{D_0}{b_0E_{\mathrm{ref}}^\delta}
 \end{equation}
 Both branches are nonnegative for $E_s\geq E$. At $t=0$, $E_s=E$ and $S=0$, so the initial data are recovered. The factor $\Phi$ continues to enforce the spatial boundary condition at every time. If $b_0=0$, the correct reference is Model II directly, rather than evaluating the expressions containing $1/b_0$.
 
-This derivation combines separation into spatial eigenfunctions with characteristics in energy. It is related to the Green-function approach to diffusion--loss equations, but it gives a particularly convenient finite-box benchmark without requiring a spatial Green-function integral. Superposition extends it to a finite sum of initial modes. Arbitrary sources can instead require integral representations or numerical quadrature.
+Separation in space and characteristics in energy give a finite-box benchmark without a spatial Green-function integral. Linearity extends it to modal sums; general sources may require integral representations or quadrature.
 
-\subsection{The steady-state cooling test in DRAGON2}
-
-The analytical test used for losses in DRAGON2 is simpler than the full Model III benchmark above. In Appendix B.3, spatial transport is switched off and the equation is made stationary. In our energy notation this gives
-\[
-0=\frac{\dd}{\dd E}(bN)+Q(E).
-\]
-Integrating from $E$ to $E_{\max}$ and using $N(E_{\max})=0$ gives
+\paragraph{Connection to the DRAGON2 loss test.}
+Appendix B.3 of DRAGON2 suppresses spatial transport and uses a stationary
+source, giving the finite-boundary counterpart
 \begin{equation}
-\boxed{N_{\mathrm{steady}}(E)=\frac{1}{b(E)}
-\int_E^{E_{\max}}Q(s)\,\dd s.}
+N_{\mathrm{steady}}(E)=\frac{1}{b(E)}\int_E^{E_{\max}}Q(s)\,\dd s.
 \label{eq:steady-loss}
 \end{equation}
-This is direct integration of a first-order ODE. It does not require a manufactured solution or a Green function. The paper evaluates the momentum-coordinate counterpart for power-law coefficients and uses it to assess the loss discretization \cite{evoli2017}.
+This directly integrated first-order ODE isolates cooling \cite{evoli2017};
+it is not a transient reference for the diffusion--cooling calculation.
 
-Equation \eqref{eq:steady-loss} is useful for isolating the cooling solver. It is not an exact reference for a spatially varying diffusion--cooling solution. Also, comparing an early-time solution with a stationary reference mixes genuine relaxation with numerical error. A transient reference is needed to measure time-dependent accuracy directly.
-
-
-\subsection{Initial data and boundary conditions for the three cases}
-
-The model number selects the equation; the case selects its initial condition.
-All cases use the same box $\Omega=(0,1)^3$ and energy interval $[1,10]$.
-For every case and model, $N=0$ on all six spatial faces. In Model III,
-$N(\mathbf x,10,t)=0$ is the prescribed inflow value; $E=1$ is an outflow
-boundary with no imposed density. Models I and II have no energy derivative,
-so require no energy boundary data; their chosen spectra nevertheless vanish
-at $E=10$ for consistency with the cooling case.
-
-Write $g_\alpha(E)=E^{-\alpha}(1-E/10)^4$. The three initial states are
-\begin{align*}
-N_{\mathrm{single}}&=\Phi_{111}g_3,\\
-N_{\mathrm{multi}}&=\Phi_{111}g_3+0.02\Phi_{212}g_{2.5}
-                       +0.015\Phi_{132}g_2,\\
-N_{\mathrm{local}}&=g_3(E)\prod_{j=x,y,z}
- \sin(\pi x_j)\exp[-((x_j-c_j)/0.18)^2],
-\end{align*}
-where $(c_x,c_y,c_z)=(0.4,0.5,0.6)$. Each spatial factor vanishes at
-both faces of its coordinate. The localized profile is a Gaussian multiplied
-by sines, not an infinite-space Gaussian. Its width parameter is $0.18$ in the
-written exponent (the Gaussian standard deviation before multiplication by
-sines is $0.18/\sqrt{2}$). All amplitudes are dimensionless.
+\subsection{Superposition and the localized sine-series reference}
 
 The single and multimode solutions follow directly from the preceding
 formulas and linear superposition. For the localized case, expand each factor
@@ -241,7 +244,8 @@ U_c(x,S)=\sum_{k=1}^\infty a_k(c)\sin(k\pi x)e^{-(k\pi)^2S}.
 \]
 For Models I and II the continuous solution is
 \[
-N=g_3(E)\prod_{j=x,y,z}U_{c_j}(x_j,D(E)t).
+N=g_3(E)\prod_{j=x,y,z}U_{c_j}(x_j,D(E)t),
+\qquad \text{use $D_0$ for Model I}.
 \]
 For Model III it becomes
 \[

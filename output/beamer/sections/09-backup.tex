@@ -1,0 +1,585 @@
+\appendix
+\section*{Backup slides}
+{\setbeamertemplate{background}{\includegraphics[page=2,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+\begin{frame}[c]{}\relax
+{\color{white}\LARGE\bfseries Backup slides\par}\medskip
+{\color{white}\small Physics, analytical references, discretization, solvers and benchmarks\par}
+\note{Additional derivation for discussion, outside the main speaking route.}
+\end{frame}}
+
+
+% Follow the first relevant appearance in the main talk.
+
+
+\begin{frame}[label=density-coordinate]{Change of density coordinate from momentum to energy}
+\context{$\psi$ is density per unit momentum. $N$ is density per unit kinetic energy.}
+\begin{columns}[T]
+\begin{column}{.45\textwidth}
+\textbf{Preserve particle number}
+\[
+\psi\dd p=N\dd E,
+\qquad \boxed{N=\psi\frac{\mathrm dp}{\mathrm dE}.}
+\]
+The Jacobian changes the density when the coordinate changes.
+\end{column}
+\begin{column}{.51\textwidth}
+\textbf{Kinetic energy for particle mass $m_s$}
+\[
+E(p)=\sqrt{p^2c^2+m_s^2c^4}-m_sc^2,
+\]
+\[
+\frac{\mathrm dp}{\mathrm dE}=\frac{E+m_sc^2}{pc^2}.
+\]
+\end{column}
+\end{columns}
+\medskip
+\textbf{Transform the continuous-loss term}
+\[
+b(E)=-\frac{\mathrm dE}{\mathrm dt}
+=-\frac{\mathrm dE}{\mathrm dp}\dot p,
+\qquad \dot p\,\psi=-b(E)N.
+\]
+\[
+\partial_t\psi=-\partial_p(\dot p\,\psi)
+\quad\Longrightarrow\quad
+\boxed{\partial_tN=\partial_E[b(E)N].}
+\]
+\input{notes/density-coordinate.tex}
+\end{frame}
+
+\begin{frame}{Energy spectrum: motivation and cutoff}
+\compactmath
+\context{$g_\alpha(E)=E^{-\alpha}(1-E/10)^4$ on $[1,10]$, extended by zero above $10$.}
+\textbf{Physical motivation}
+
+A homogeneous, steady loss-dominated example gives
+\[
+N(E)=\frac1{b(E)}\int_E^\infty Q(s)\dd s.
+\]
+For $Q\propto E^{-\gamma}$ and $b\propto E^2$,
+\[
+N\propto E^{-(\gamma+1)}.
+\]
+\textbf{Verification cutoff}
+
+The value and first three derivatives of $g$ match the zero extension at $E=10$.
+
+\keypoint{The power law motivates the slope. The polynomial cutoff enforces boundary compatibility.}
+\input{notes/10.tex}
+\end{frame}
+
+\begin{frame}{Initial density profiles: definitions}
+\compactmath
+\context{These formulas define the full densities. The main profile plot shows normalized slices at $E=1$, $y=0.4$, $z=0.6$.}
+\small
+\begin{align*}
+N_{0,\mathrm{single}}&=\Phi_{111}g_3,\\[-1mm]
+N_{0,\mathrm{multi}}&=\Phi_{111}g_3+0.02\Phi_{212}g_{2.5}+0.015\Phi_{132}g_2,\\[-1mm]
+N_{0,\mathrm{local}}&=g_3(E)\prod_{j=1}^3\sin(\pi x_j)
+  \exp\!\left[-\left(\frac{x_j-c_j}{0.18}\right)^2\right],\quad \vect c=(0.4,0.5,0.6).
+\end{align*}
+All profiles vanish on the spatial boundary. The localized start is still a separated product.
+\input{notes/09.tex}
+\end{frame}
+
+\topiccover{Analytical reference derivations}
+
+\begin{frame}[label=reference-single-diffusion]{Single mode: Models I and II}
+\context{Start from $N_0=\Phi_{111}g_3$, with $\lambda_{111}=3\pi^2$.}
+\textbf{Model I: constant diffusion}
+\[
+N_{\mathrm I}=\Phi_{111}(\vect x)g_3(E)\exp(-3\pi^2D_0t).
+\]
+\medskip
+\textbf{Model II: each energy decays at a different rate}
+\[
+N_{\mathrm {II}}=\Phi_{111}(\vect x)g_3(E)\exp[-3\pi^2D(E)t].
+\]
+\medskip
+\begin{itemize}
+\item Both recover $N_0$ at $t=0$ and satisfy the spatial boundaries.
+\item In Model II, all energy dependence remains in one amplitude function.
+\end{itemize}
+\keypoint{A single spatial mode stays separable. Its exact ordinary TT ranks remain $(1,1,1)$.}
+\input{notes/13.tex}
+\end{frame}
+
+\begin{frame}[label=reference-characteristics]{Cooling turns the amplitude PDE into an ODE}
+\context{For Model III, separation leaves $a_t=-\lambda D(E)a+\partial_E[b(E)a]$.}
+\begin{enumerate}
+\item Define $u=b(E)a$ to obtain
+\[
+ u_t-b(E)\partial_Eu=-\lambda D(E)u.
+\]
+\item Follow an energy characteristic:
+\[
+\frac{\mathrm dE}{\mathrm dt}=-b_0E^2,
+\qquad E(t)=\frac{E_s}{1+b_0E_st}.
+\]
+\item The chain rule combines the time and energy derivatives:
+\[
+\frac{\mathrm du}{\mathrm dt}=-\lambda D(E(t))u.
+\]
+\end{enumerate}
+\keypoint{Along the cooling trajectory, the remaining equation is exponential decay.}
+\input{notes/14.tex}
+\end{frame}
+
+\begin{frame}[label=reference-single-cooling]{Single mode: diffusion and cooling}
+\context{Trace the observed energy $E$ back to its initial value $E_s$.}
+\[
+E_s=\frac{E}{1-b_0Et},\qquad
+J=\frac{\mathrm dE_s}{\mathrm dE}=\left(\frac{E_s}{E}\right)^2.
+\]
+\begin{block}{Model III reference}
+\[
+N_{\mathrm {III}}=\Phi_{111}(\vect x)g_3(E_s)J\exp[-3\pi^2S(E,E_s)],
+\]
+\[
+S(E,E_s)=\int_E^{E_s}\frac{D(\varepsilon)}{b(\varepsilon)}\dd\varepsilon
+=0.2\left(E^{-1/2}-E_s^{-1/2}\right).
+\]
+\end{block}
+\begin{itemize}
+\item Use $N=0$ if $1-b_0Et\leq0$ or $E_s>10$.
+\item The Jacobian accounts for compression of an energy interval.
+\end{itemize}
+\input{notes/15.tex}
+\end{frame}
+
+\begin{frame}[label=reference-multimode]{Multimode references by superposition}
+\context{Linearity evolves each initial mode separately, then adds the solutions.}
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{ccc}
+\toprule
+Mode & Initial amplitude & Eigenvalue\\\midrule
+$\Phi_{111}$ & $g_3(E)$ & $3\pi^2$\\
+$\Phi_{212}$ & $0.02g_{2.5}(E)$ & $9\pi^2$\\
+$\Phi_{132}$ & $0.015g_2(E)$ & $14\pi^2$\\\bottomrule
+\end{tabular}
+\begin{align*}
+N_{\mathrm{I/II}}&=\sum_r c_r\Phi_r g_{\alpha_r}(E)e^{-\lambda_rD(E)t},\\
+N_{\mathrm{III}}&=\sum_r c_r\Phi_r g_{\alpha_r}(E_s)J e^{-\lambda_rS(E,E_s)}.
+\end{align*}
+\raggedright
+Use $D_0$ in the first expression for Model I.
+\keypoint{Different modal decay rates give a controlled mixture of correlations.}
+\input{notes/16.tex}
+\end{frame}
+
+\begin{frame}[label=reference-local-series]{Localized data: a continuous sine series}
+\context{A sine expansion enforces the finite-box boundary conditions.}
+\begin{align*}
+f(x;c)&=\sin(\pi x)\exp\!\left[-\left(\frac{x-c}{0.18}\right)^2\right],\\
+a_k(c)&=2\int_0^1f(\xi;c)\sin(k\pi\xi)\dd\xi,\\
+U(x,S;c)&=\sum_{k=1}^{\infty}a_k(c)\sin(k\pi x)e^{-(k\pi)^2S}.
+\end{align*}
+\begin{itemize}
+\item Orthogonality gives the coefficients $a_k$, evaluated by continuous quadrature.
+\item Each sine decays with its own Laplacian eigenvalue.
+\item The localized start is a product over coordinates, so the solution is a product of three one-dimensional series.
+\end{itemize}
+\input{notes/17.tex}
+\end{frame}
+
+\begin{frame}[label=reference-local-models]{Localized references for all three models}
+\compactmath
+\context{Initial density: $N_0=g_3(E)f(x;0.4)f(y;0.5)f(z;0.6)$.}
+\begin{align*}
+N_{\mathrm{I/II}}&=g_3(E)\prod_{j=1}^3 U(x_j,D(E)t;c_j),\\
+N_{\mathrm{III}}&=g_3(E_s)J\prod_{j=1}^3 U(x_j,S(E,E_s);c_j).
+\end{align*}
+Use $D_0$ for Model I and the zero branch for invalid Model III characteristics.
+\medskip
+
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ll}
+\toprule
+Reference control & Evaluation and convergence check\\\midrule
+Sine expansion & 64 modes, checked against 96\\
+Coefficient quadrature & 256 points, checked against 512\\
+Diffusion integral & Independent adaptive quadrature\\\bottomrule
+\end{tabular}
+\keypoint{The continuous reference measures PDE error beyond solver agreement.}
+\input{notes/18.tex}
+\end{frame}
+
+\begin{frame}{Why the symmetric order matters}
+\context{Diffusion and cooling act simultaneously in Model III. Splitting approximates their combined evolution.}
+\begin{itemize}
+\item Cooling changes particle energy, and energy determines $D(E)$.
+\item The two operations generally do not commute: their order changes the result.
+\end{itemize}
+For exact subflows, the symmetric Strang composition satisfies
+\[
+e^{\Delta t\mat L_D/2}
+ e^{\Delta t\mat L_C}
+ e^{\Delta t\mat L_D/2}
+=
+e^{\Delta t(\mat L_D+\mat L_C)}+O(\Delta t^3).
+\]
+\begin{itemize}
+\item Symmetry cancels the leading splitting bias, giving local error $O(\Delta t^3)$.
+\item Second-order CN substeps preserve global $O(\Delta t^2)$ consistency on a fixed grid for smooth, compatible data.
+\end{itemize}
+\keypoint{Diffusion acts for a total $\Delta t$ and cooling for $\Delta t$, representing the same physical interval.}
+\input{notes/splitting-order.tex}
+\end{frame}
+
+\begin{frame}{Stability, accuracy and the time step}
+\compactmath
+\context{Stability controls perturbation growth. The result below concerns diffusion. Cooling and the full split evolution need separate balance and positivity checks.}
+For a diffusion eigenmode $a'=-\mu a$, $\mu>0$, CN gives
+\[
+\frac{a^+}{a^-}=R(\mu\tau)=\frac{1-\mu\tau/2}{1+\mu\tau/2}.
+\]
+\begin{columns}[T]
+\begin{column}{.47\textwidth}
+\textbf{Diffusion stability}
+\[
+|R(\mu\tau)|\leq1\quad\text{for every }\tau>0.
+\]
+Diffusion modes and their perturbations cannot grow in magnitude.
+\end{column}
+\begin{column}{.47\textwidth}
+\textbf{Time-step limitations}
+\[
+\mu\tau>2\quad\Longrightarrow\quad R<0.
+\]
+Sign oscillations can occur. Accuracy and nonnegative density require separate checks.
+\end{column}
+\end{columns}
+\keypoint{The benchmarks fix $\Delta t=0.01$. Separate temporal refinement is needed to measure time accuracy.}
+\input{notes/23.tex}
+\end{frame}
+
+\begin{frame}[label=lu-factorization]{LU decomposition of the diffusion matrix}
+\context{Factor the known matrix once. The right-hand side can change while its factors remain reusable.}
+Sparse LU may reorder equations and unknowns:
+\[
+\boxed{\mat P_q\mat A_q\mat Q_q=\mat L_q\mat U_q.}
+\]
+\begin{columns}[T]
+\begin{column}{.47\textwidth}
+\textbf{Lower-triangular factor}
+\[
+\mat L_q=\begin{pmatrix}
+1&0&0\\
+\ell_{21}&1&0\\
+\ell_{31}&\ell_{32}&1
+\end{pmatrix}.
+\]
+\end{column}
+\begin{column}{.47\textwidth}
+\textbf{Upper-triangular factor}
+\[
+\mat U_q=\begin{pmatrix}
+u_{11}&u_{12}&u_{13}\\
+0&u_{22}&u_{23}\\
+0&0&u_{33}
+\end{pmatrix}.
+\]
+\end{column}
+\end{columns}
+\medskip
+Define $\vect z_q=\mat Q_q^{\mathsf T}\vect u_q$. The solve becomes
+\[
+\mat L_q\vect y_q=\mat P_q\vect f_q,
+\qquad
+\mat U_q\vect z_q=\vect y_q,
+\qquad
+\vect u_q=\mat Q_q\vect z_q.
+\]
+$\mat P_q$ reorders equations; $\mat Q_q$ reorders unknowns. The next two slides explain the triangular solves.
+\input{notes/lu-decomposition.tex}
+\end{frame}
+
+\begin{frame}[label=lu-forward]{LU solve: forward substitution}
+\context{Solve $\mat L_q\vect y_q=\widetilde{\vect f}_q$, where $\widetilde{\vect f}_q=\mat P_q\vect f_q$ is known.}
+Suppress the energy subscript $q$ and read the rows from top to bottom:
+\[
+\begin{pmatrix}
+1&0&0\\
+\ell_{21}&1&0\\
+\ell_{31}&\ell_{32}&1
+\end{pmatrix}
+\begin{pmatrix}y_1\\y_2\\y_3\end{pmatrix}
+=
+\begin{pmatrix}\widetilde f_1\\\widetilde f_2\\\widetilde f_3\end{pmatrix}.
+\]
+\begin{align*}
+y_1&=\widetilde f_1,\\
+y_2&=\widetilde f_2-\ell_{21}y_1,\\
+y_3&=\widetilde f_3-\ell_{31}y_1-\ell_{32}y_2.
+\end{align*}
+Each row introduces one unknown because all preceding values are already known.
+\keypoint{Forward substitution produces the intermediate vector $\vect y$.}
+{\small\hyperlink{full-diffusion-lu}{Return to the full-grid diffusion slide.}}
+\input{notes/lu-forward.tex}
+\end{frame}
+
+\begin{frame}[label=lu-backward]{LU solve: backward substitution}
+\context{With $\vect y_q$ known, solve $\mat U_q\vect z_q=\vect y_q$ from the last row upward.}
+\[
+\begin{pmatrix}
+u_{11}&u_{12}&u_{13}\\
+0&u_{22}&u_{23}\\
+0&0&u_{33}
+\end{pmatrix}
+\begin{pmatrix}z_1\\z_2\\z_3\end{pmatrix}
+=
+\begin{pmatrix}y_1\\y_2\\y_3\end{pmatrix}.
+\]
+\[
+ z_3=\frac{y_3}{u_{33}},\qquad
+ z_2=\frac{y_2-u_{23}z_3}{u_{22}},\qquad
+ z_1=\frac{y_1-u_{12}z_2-u_{13}z_3}{u_{11}}.
+\]
+Undo the column ordering to obtain the updated spatial density: $\vect u_q=\mat Q_q\vect z_q$.
+\medskip
+
+Cooling already has this triangular structure: use $\mat U=\mat A_C$ and right-hand side $\vect f_C$, then solve directly upward from the last row.
+\medskip
+
+{\small\hyperlink{full-diffusion-lu}{Return to the full-grid diffusion slide.}}
+\input{notes/lu-backward.tex}
+\end{frame}
+
+\topiccover{How DMRG solves the TT systems}
+
+\begin{frame}[label=dmrg-pair]{DMRG: select and merge two TT cores}
+\compactmath
+\context{Start from the current density cores as a guess for the new solution $\vect u$.}
+\begin{center}
+\begin{tikzpicture}[node distance=12mm,
+ core/.style={draw=KUblue,fill=KUblue!6,minimum width=18mm,minimum height=10mm}]
+\node[core] (x) {$G^{(x)}$};
+\node[core,right=of x,draw=accent,fill=accent!12] (y) {$G^{(y)}$};
+\node[core,right=of y,draw=accent,fill=accent!12] (z) {$G^{(z)}$};
+\node[core,right=of z] (e) {$G^{(E)}$};
+\draw (x)--(y);\draw (y)--(z);\draw (z)--(e);
+\node[above=3mm of x,font=\small] {Fixed};\node[above=3mm of e,font=\small] {Fixed};
+\end{tikzpicture}
+\end{center}
+Merge the active $y,z$ cores into one unknown array:
+\[
+Y_{\alpha jk\gamma}=\sum_\beta G^{(y)}_{\alpha j\beta}G^{(z)}_{\beta k\gamma},
+\qquad \vect y=\operatorname{vec}Y.
+\]
+With the outer cores fixed, the complete density depends linearly on this pair:
+\[
+\boxed{\vect u=\mat F\vect y.}
+\]
+$\mat F$ inserts the pair between the fixed cores. Its action is computed through contractions.
+\input{notes/tt-frame.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-projection]{DMRG: derive the projected linear system}
+\context{The diffusion matrix is symmetric positive definite, so its solution minimizes a quadratic function.}
+\[
+\mathcal J(\vect u)=\tfrac12\vect u^{\mathsf T}\mat A_D\vect u-\vect f_D^{\mathsf T}\vect u,
+\qquad \nabla\mathcal J=\mat A_D\vect u-\vect f_D.
+\]
+Substitute $\vect u=\mat F\vect y$ while the surrounding cores remain fixed:
+\[
+\mathcal J(\mat F\vect y)=\tfrac12\vect y^{\mathsf T}
+(\mat F^{\mathsf T}\mat A_D\mat F)\vect y
+-\vect y^{\mathsf T}\mat F^{\mathsf T}\vect f_D.
+\]
+Setting the derivative with respect to $\vect y$ to zero gives
+\[
+\boxed{\underbrace{(\mat F^{\mathsf T}\mat A_D\mat F)}_{\mat A_{\mathrm{loc}}}\vect y
+=\underbrace{\mat F^{\mathsf T}\vect f_D}_{\vect f_{\mathrm{loc}}}.}
+\]
+Orthogonalizing the surrounding cores makes $\mat F^{\mathsf T}\mat F=\Id$ and preserves positive definiteness of the local matrix.
+\input{notes/dmrg-project.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-kron]{DMRG with Kronecker operator terms}
+\context{An environment summarizes all fixed cores on one side of the active pair by summing their shared indices.}
+Write $\mat A_D=\sum_\ell\mat A_\ell^{(x)}\otimes\mat A_\ell^{(y)}\otimes\mat A_\ell^{(z)}\otimes\mat A_\ell^{(E)}$.
+For the active $y,z$ pair,
+\[
+\boxed{\mat A_{\mathrm{loc}}=
+\sum_\ell\mat E_\ell^{L}\otimes\mat A_\ell^{(y)}\otimes\mat A_\ell^{(z)}\otimes\mat E_\ell^{R}.}
+\]
+\begin{enumerate}
+\item Contract the fixed $x$ core with each left operator factor to obtain $\mat E_\ell^L$.
+\item Contract the fixed energy core with each right factor to obtain $\mat E_\ell^R$.
+\item Contract the known right-hand side to form $\vect f_{\mathrm{loc}}$.
+\item Solve $\mat A_{\mathrm{loc}}\vect y=\vect f_{\mathrm{loc}}$ for the merged pair.
+\end{enumerate}
+Small local systems (up to 512 unknowns) use a dense solve. For larger systems, conjugate gradients iteratively improves $\vect y$ using local matrix--vector products computed from the factors.
+\input{notes/tt-kron-local.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-svd]{DMRG: split the pair and check convergence}
+\context{Two-site DMRG (density-matrix renormalization group) repeats these local updates along the train.}
+\begin{enumerate}
+\item Reshape the solved pair into a matrix and take its singular value decomposition:
+\end{enumerate}
+\[
+Y_{\mathrm{mat}}\in\mathbb R^{(r_{k-1}n_k)\times(n_{k+1}r_{k+1})},
+\qquad Y_{\mathrm{mat}}\approx U_r\Sigma_rV_r^{\mathsf T}.
+\]
+\begin{enumerate}\setcounter{enumi}{1}
+\item Reshape $U_r$ and $\Sigma_rV_r^{\mathsf T}$ into two updated cores. The retained singular values set their shared rank $r$.
+\item Move the active pair, sweep forward and back, then evaluate
+\end{enumerate}
+\[
+\rho=\frac{\|\mat A_D\vect u_{\mathrm{TT}}-\vect f_D\|_2}{\|\vect f_D\|_2}.
+\]
+\keypoint{Continue until $\rho\leq10^{-9}$. The global residual checks the original diffusion system.}
+\input{notes/dmrg-sweep.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-mpo]{DMRG with an MPO operator}
+\context{Fix all density cores except a neighboring pair and write $\vect u=\mat F\vect y$.}
+Contract the fixed density and operator cores into left and right environments $L$ and $R$. For the active pair $k,k+1$,
+\[
+\begin{aligned}
+(\mat A_{\mathrm{loc}})_{a i j b,\,a'i'j'b'}
+={}&\sum_{\alpha,\gamma,\beta}
+L_{a\alpha a'}
+W^{(k)}_{\alpha i i'\gamma}
+W^{(k+1)}_{\gamma j j'\beta}
+R_{b\beta b'}.
+\end{aligned}
+\]
+\[
+\boxed{\mat A_{\mathrm{loc}}\vect y=\vect f_{\mathrm{loc}}},
+\qquad \mat A_{\mathrm{loc}}=\mat F^{\mathsf T}\mat A_D\mat F,
+\quad \vect f_{\mathrm{loc}}=\mat F^{\mathsf T}\vect f_D.
+\]
+\begin{itemize}
+\item Operator bonds connect the local MPO cores to the contracted environments.
+\item Orthogonal surrounding density cores preserve a positive-definite local system.
+\item Use a dense Cholesky solve up to 512 local unknowns; use preconditioned conjugate gradients for larger pairs.
+\end{itemize}
+\input{notes/mpo-local.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-qtt]{DMRG on binary QTT cores}
+\context{Use the current binary train as a guess and optimize two neighboring binary cores at a time.}
+\begin{enumerate}
+\item Contract fixed cores and the binary operator into left and right environments.
+\item Solve the positive-definite projected diffusion system:
+\end{enumerate}
+\[
+(\mat F_{\mathrm{bit}}^{\mathsf T}\widetilde{\mat A}_D\mat F_{\mathrm{bit}})\vect y
+=\mat F_{\mathrm{bit}}^{\mathsf T}\widetilde{\vect f}_D.
+\]
+\begin{enumerate}\setcounter{enumi}{2}
+\item Reshape the solved pair to $(2r_{k-1})\times(2r_{k+1})$, split by SVD and move the pair.
+\item Sweep through all binary cores and back, then check the global diffusion residual.
+\end{enumerate}
+The pair has $4r_{k-1}r_{k+1}$ unknowns. More cores and potentially larger ranks offset the smaller local physical dimensions.
+\input{notes/qtt-dmrg.tex}
+\par\smallskip{\small\hyperlink{tt-diffusion-solve}{Return to TT/Kronecker.}\quad\hyperlink{mpo-diffusion-solve}{TT/MPO.}\quad\hyperlink{qtt-diffusion-solve}{QTT/MPO.}}
+\end{frame}
+
+\begin{frame}[label=dmrg-controls]{DMRG implementation controls}
+\context{All three tensor solvers monitor the diffusion residual and use the same numerical controls.}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{>{\raggedright\arraybackslash}p{.45\textwidth}>{\raggedright\arraybackslash}p{.49\textwidth}}
+\toprule
+Control & Value\\\midrule
+Global relative diffusion residual & $10^{-9}$\\
+Local SVD and operator quantization & $10^{-13}$\\
+Maximum state rank & 64\\
+Maximum complete forward/backward sweeps & 12\\
+Large local CG solves & Relative tolerance $10^{-13}$, at most 1000 iterations\\\bottomrule
+\end{tabular}
+\raggedright
+\medskip
+\begin{itemize}
+\item A failed residual or local-solver check raises an error.
+\item The algebraic residual measures the discrete linear solve. The PDE error compares the evolved density with the independent continuous reference.
+\end{itemize}
+\input{notes/solver-controls.tex}
+\end{frame}
+
+\begin{frame}{Localized Model III: refinement values}
+\context{Complete refinement with $m=4n$, $T=0.2$ and $\Delta t=0.01$.}
+\centering
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{rrrrrr}
+\toprule
+$n$ & Error (\%) & TT/MPO (s) & QTT (s) & TT (KiB) & QTT (KiB)\\\midrule
+4 & 10.5314 & 0.262 & 1.270 & 2.75 & 4.88\\
+8 & 3.1933 & 0.281 & 2.576 & 7.81 & 13.31\\
+16 & 0.9107 & 0.318 & 4.483 & 19.88 & 32.47\\
+32 & 0.2421 & 0.770 & 6.910 & 45.00 & 56.77\\
+64 & 0.0622 & 3.529 & 9.865 & 90.00 & 109.70\\
+128 & 0.0155 & 28.573 & 14.294 & 180.00 & 202.47\\
+\bottomrule
+\end{tabular}
+\raggedright
+\keypoint{Matching errors isolate the runtime and final-state storage tradeoff.}
+{\small Error is the TT/MPO result. Other representations agree to the displayed accuracy.}
+\input{notes/54.tex}
+\end{frame}
+
+\begin{frame}{Where QTT becomes faster}
+\context{Finest grid $n=128$, $m=512$: runtime and largest retained state rank.}
+\centering
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{llrrrr}
+\toprule
+Initial state & Model & TT/MPO (s) & QTT (s) & TT rank & QTT rank\\\midrule
+Single mode & I & 0.681 & 10.341 & 1 & 5\\
+Single mode & II & 1.034 & 10.501 & 1 & 5\\
+Single mode & III & 1.100 & 10.815 & 1 & 8\\
+Multimode & I & 1.998 & 10.854 & 3 & 8\\
+Multimode & II & 3.273 & 10.948 & 3 & 8\\
+Multimode & III & 3.297 & 11.208 & 3 & 10\\
+Localized & I & 1.871 & 11.941 & 3 & 21\\
+Localized & II & 28.685 & 14.179 & 9 & 49\\
+Localized & III & 28.573 & 14.294 & 9 & 48\\
+\bottomrule
+\end{tabular}
+\raggedright
+\keypoint{QTT is about twice as fast for localized II/III, with a slightly larger final state.}
+\input{notes/55.tex}
+\end{frame}
+
+\begin{frame}{An independent audit of the ranks}
+\context{Stored ranks depend on tolerance. The audit constructs the same discrete evolution independently.}
+\begin{columns}[T]
+\begin{column}{.45\textwidth}
+\textbf{Independent construction}
+\begin{itemize}
+\item Evolve in a discrete sine basis.
+\item Use the same CN multipliers and energy recurrence.
+\item Avoid DMRG contractions.
+\item Compare the resulting discrete state.
+\end{itemize}
+\end{column}
+\begin{column}{.51\textwidth}
+\textbf{Localized Model III, $n=128$}
+\medskip
+
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{lr}
+\toprule
+QTT measure & Value\\\midrule
+Stored maximum rank & 48\\
+After $10^{-9}$-budget rounding & 32\\
+Saved-state error versus audit & $5.65\!\times\!10^{-11}$\\\bottomrule
+\end{tabular}
+\end{column}
+\end{columns}
+\medskip
+\[
+\text{Continuous PDE error}\ne\text{discrete algebraic error}\ne\text{retained rank}.
+\]
+\keypoint{The audit uses relative Frobenius comparisons. The PDE error uses a weighted norm.}
+\input{notes/56.tex}
+\end{frame}

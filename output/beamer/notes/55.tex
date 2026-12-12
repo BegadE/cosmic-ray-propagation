@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item Read down the two runtime columns. Ordinary TT/MPO wins for every single-mode and multimode case. It also wins for localized Model I. The QTT crossover occurs only for localized Models II and III on the finest grid.
+\item For localized Model III, QTT is about twice as fast as TT/MPO: 14.294 versus 28.573 seconds. Yet final density storage is 202.47 KiB in QTT versus 180 KiB in ordinary TT. A smaller final state therefore does not explain this runtime result.
+\item The outcome is consistent with a trade between smaller binary local dimensions, more cores and larger ranks. It characterizes these implementations and structured examples. The data do not establish a universal method ranking or a statistically precise speedup.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/06\_results.tex
+\item python\_implementation/results\_current/results.json, all n=128 configurations.
+\end{itemize}}

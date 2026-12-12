@@ -1,0 +1,209 @@
+\sectioncover{Finite differences and Crank--Nicolson}{Build the diffusion system, add cooling, then combine the substeps}{19}{3}
+
+% Models I and II: coordinates are discretized before time.
+\begin{frame}{Models I and II: spatial finite differences}
+\[
+\partial_tN=D_q\nabla^2N,
+\qquad D_q=\begin{cases}D_0&\text{Model I},\\D(E_q)&\text{Model II}.\end{cases}
+\]
+\context{Use $n$ interior points per spatial direction, $h=1/(n+1)$, and zero boundary values.}
+\begin{columns}[T]
+\begin{column}{.47\textwidth}
+\textbf{Replace a spatial derivative}
+\[
+\partial_{xx}N_i\approx
+\frac{N_{i-1}-2N_i+N_{i+1}}{h^2}.
+\]
+The centered finite difference on this grid has error $O(h^2)$ for smooth functions.
+\end{column}
+\begin{column}{.47\textwidth}
+\textbf{Write the grid operator as a matrix}
+\[
+\mat L_x=\frac1{h^2}
+\begin{pmatrix}
+-2&1&&0\\
+1&-2&\ddots&\\
+&\ddots&\ddots&1\\
+0&&1&-2
+\end{pmatrix}.
+\]
+\end{column}
+\end{columns}
+\keypoint{Apply the same construction in $y$ and $z$. The unknowns are density samples.}
+\input{notes/20.tex}
+\end{frame}
+
+\begin{frame}{From spatial grids to a density ODE}
+\context{First assemble the spatial Laplacian, then include the energy-dependent coefficient.}
+\[
+\mat L_\Omega=
+\mat L_x\otimes\Id_y\otimes\Id_z+
+\Id_x\otimes\mat L_y\otimes\Id_z+
+\Id_x\otimes\Id_y\otimes\mat L_z.
+\]
+Stack all sampled density values into one vector, with energy changing fastest:
+\[
+\vect n(t)=\operatorname{vec}[N_{ijkq}(t)]\in\mathbb R^{n^3m}.
+\]
+\[
+\boxed{\frac{\mathrm d\vect n}{\mathrm dt}=\mat L_D\vect n},
+\qquad
+\mat L_D=\mat L_\Omega\otimes\mat D_E,
+\qquad
+\mat D_E=\operatorname{diag}[D_q].
+\]
+\begin{itemize}
+\item Model I has $\mat D_E=D_0\Id_E$. Model II has a different coefficient at each energy.
+\item Diffusion couples spatial neighbors at the same energy. Time is still continuous.
+\end{itemize}
+\input{notes/21.tex}
+\end{frame}
+
+\begin{frame}{Crank--Nicolson gives the diffusion solve}
+\context{Integrate the density ODE over a substep of duration $\tau$.}
+\[
+\vect n^+-\vect n^-=\int_t^{t+\tau}\mat L_D\vect n(s)\dd s
+\approx\frac\tau2\mat L_D(\vect n^++\vect n^-).
+\]
+Collect the new density on the left:
+\[
+\underbrace{\left(\Id-\frac\tau2\mat L_D\right)}_{\mat A_D(\tau)}\vect n^+
+=
+\underbrace{\left(\Id+\frac\tau2\mat L_D\right)}_{\mat B_D(\tau)}\vect n^-.
+\]
+\[
+\boxed{\mat A_D(\tau)\vect n^+=\vect f_D},
+\qquad \vect f_D=\mat B_D(\tau)\vect n^-.
+\]
+\begin{itemize}
+\item The matrices and old density are known. Solve for the new density.
+\item $\mat L_D$ is symmetric negative definite, so $\mat A_D(\tau)$ is symmetric positive definite.
+\end{itemize}
+\input{notes/22.tex}
+\end{frame}
+
+% Model III: derive the energy system from interval particle balance.
+\begin{frame}{Model III: particle balance in energy}
+\context{Model III adds $\partial_E[b(E)N]$ to the diffusion equation. Treat this cooling term separately.}
+At a fixed spatial point, particles move toward lower energy with $\mathrm dE/\mathrm dt=-b(E)$.
+\[
+P_q(t)=\int_{E_q}^{E_{q+1}}N(E,t)\dd E,
+\qquad
+\frac{\mathrm dP_q}{\mathrm dt}
+=\underbrace{b(E_{q+1})N_{q+1}}_{\text{inflow}}
+-\underbrace{b(E_q)N_q}_{\text{outflow}}.
+\]
+Approximate the density between neighboring energy nodes by a straight line:
+\[
+P_q\approx\frac{\Delta E_q}{2}(N_q+N_{q+1}),
+\qquad \Delta E_q=E_{q+1}-E_q.
+\]
+\keypoint{The energy integral is a particle population. Its change is inflow minus outflow.}
+\input{notes/24.tex}
+\end{frame}
+
+\begin{frame}{Cooling as an energy matrix equation}
+\context{Set $w_q=\Delta E_q$, $\beta_q=b(E_q)$ and $\vect v=(N_0,\ldots,N_{m-1})^{\mathsf T}$. The upper value $N_m(t)=0$ is prescribed.}
+\begin{columns}[T]
+\begin{column}{.47\textwidth}
+\textbf{Interval populations: $\vect P=\mat M_E\vect v$}
+\[
+\mat M_E=\frac12
+\begin{pmatrix}
+w_0&w_0&&0\\
+&w_1&w_1&\\
+&&\ddots&\ddots\\
+0&&&w_{m-1}
+\end{pmatrix}.
+\]
+\end{column}
+\begin{column}{.47\textwidth}
+\textbf{Flux balance: $\dot{\vect P}=\mat K_E\vect v$}
+\[
+\mat K_E=
+\begin{pmatrix}
+-\beta_0&\beta_1&&0\\
+&-\beta_1&\beta_2&\\
+&&\ddots&\ddots\\
+0&&&-\beta_{m-1}
+\end{pmatrix}.
+\]
+\end{column}
+\end{columns}
+The grid is fixed, so differentiating $\vect P=\mat M_E\vect v$ gives
+\[
+\boxed{\mat M_E\frac{\mathrm d\vect v}{\mathrm dt}=\mat K_E\vect v.}
+\]
+Each row represents one energy interval. The lower-energy density remains an unknown.
+\input{notes/cooling-matrices.tex}
+\end{frame}
+
+\begin{frame}{The cooling generator on the complete grid}
+\context{The interval-balance equation defines the instantaneous density rate before time discretization.}
+\[
+\mat M_E\dot{\vect v}=\mat K_E\vect v
+\quad\Longrightarrow\quad
+\dot{\vect v}=\mat C_E\vect v,
+\qquad \boxed{\mat C_E=\mat M_E^{-1}\mat K_E.}
+\]
+Apply the same energy operator independently at every spatial point:
+\[
+\boxed{\mat L_C=\Id_x\otimes\Id_y\otimes\Id_z\otimes\mat C_E.}
+\]
+The full semi-discrete Model III equation is therefore
+\[
+\boxed{\dot{\vect n}=\mat L_D\vect n+\mat L_C\vect n.}
+\]
+\begin{itemize}
+\item $\mat M_E$ and $\mat K_E$ depend on the grid and cooling law, with no time-step factor.
+\item Cooling couples energies at one spatial point. Its generator is generally nonsymmetric.
+\end{itemize}
+\input{notes/cooling-generator.tex}
+\end{frame}
+
+\begin{frame}{Crank--Nicolson gives the cooling solve}
+\context{Average the interval fluxes at the old and new time levels over duration $\tau$.}
+\[
+\mat M_E\frac{\vect v^+-\vect v^-}{\tau}
+=\frac12\mat K_E(\vect v^++\vect v^-).
+\]
+Collect the new density on the left:
+\[
+\underbrace{\left(\mat M_E-\frac\tau2\mat K_E\right)}_{\mat A_C(\tau)}\vect v^+
+=
+\underbrace{\left(\mat M_E+\frac\tau2\mat K_E\right)}_{\mat B_C(\tau)}\vect v^-.
+\]
+\[
+\boxed{\mat A_C(\tau)\vect v^+=\vect f_C},
+\qquad \vect f_C=\mat B_C(\tau)\vect v^-.
+\]
+\begin{itemize}
+\item Both matrices are upper bidiagonal. The left diagonal is $(w_q+\tau\beta_q)/2>0$.
+\item Start from $N_m^+=0$ and solve toward lower energy by backward substitution.
+\end{itemize}
+\input{notes/cooling-cn.tex}
+\end{frame}
+
+\begin{frame}{One symmetric diffusion--cooling step}
+\context{Combine the two linear solves to advance one physical interval $\Delta t$.}
+\begin{center}
+\begin{tikzpicture}[node distance=9mm,>=Stealth,
+ stepbox/.style={draw=KUblue,fill=KUblue!6,text width=3.6cm,minimum height=1.3cm,align=center}]
+\node[stepbox] (a) {Diffusion, $\Delta t/2$\\$\mat A_D\vect n^+=\mat B_D\vect n^-$};
+\node[stepbox,right=of a,draw=accent,fill=accent!7] (b) {Cooling, $\Delta t$\\$\mat A_C\vect v^+=\mat B_C\vect v^-$};
+\node[stepbox,right=of b] (c) {Diffusion, $\Delta t/2$\\$\mat A_D\vect n^+=\mat B_D\vect n^-$};
+\draw[->] (a)--(b);\draw[->] (b)--(c);
+\end{tikzpicture}
+\end{center}
+For each diffusion half-step,
+\[
+\mat A_D(\Delta t/2)=\Id-\frac{\Delta t}{4}\mat L_D,
+\qquad
+\mat B_D(\Delta t/2)=\Id+\frac{\Delta t}{4}\mat L_D.
+\]
+\begin{itemize}
+\item The cooling matrices use the full duration $\tau=\Delta t$ at every spatial point.
+\item Models I and II skip cooling and retain the two diffusion half-steps.
+\end{itemize}
+\input{notes/25.tex}
+\end{frame}

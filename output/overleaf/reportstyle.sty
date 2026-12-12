@@ -1,0 +1,66 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{reportstyle}[2026/11/12 Expository mathematics report]
+\RequirePackage[T1]{fontenc}
+\RequirePackage{cmbright,sfmath}
+\RequirePackage[left=0.8in,top=1.6cm,bottom=2.4cm,right=0.8in]{geometry}
+\RequirePackage{amsmath,amssymb,amsthm,bm,mathtools}
+\RequirePackage{graphicx,booktabs,tabularx,array}
+\RequirePackage[dvipsnames]{xcolor}
+\RequirePackage[nodisplayskipstretch,onehalfspacing]{setspace}
+\RequirePackage{enumitem,fancyhdr,microtype}
+\RequirePackage{caption}
+\RequirePackage{multicol}
+\RequirePackage{titlesec,needspace,placeins}
+\captionsetup{font=small,labelfont=bf}
+\RequirePackage[numbers,square,sort]{natbib}
+\bibpunct{[}{]}{], [}{n}{}{,}
+\def\NAT@def@citea{\def\@citea{\NAT@separator}}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{accent}{HTML}{173E67}
+\definecolor{muted}{HTML}{58636F}
+\definecolor{teal}{HTML}{007E87}
+\definecolor{pale}{HTML}{EDF4F7}
+\RequirePackage[colorlinks,urlcolor=RedViolet,linkcolor=RoyalBlue,citecolor=ForestGreen]{hyperref}
+\hypersetup{pdftitle={Cosmic-Ray Propagation with Finite Differences and Tensor Trains},pdfauthor={Begad Elhouty}}
+\urlstyle{same}
+\onehalfspacing
+\raggedbottom
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\titleformat*{\section}{\LARGE\bfseries\sffamily}
+\titleformat{\subsection}{\Large\bfseries\sffamily\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}{\thesubsection}{0.4cm}{}
+\newcommand{\readingnote}[2]{\par\addvspace{4pt}{\small\textbf{#1}\ #2\par}\addvspace{4pt}}
+\newcommand{\sectionstart}{\FloatBarrier\Needspace{9\baselineskip}}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.04}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=0.2em,topsep=0.4em,leftmargin=*}
+\renewcommand\labelitemi{\raisebox{0.15em}{\tiny$\bullet$}}
+\numberwithin{equation}{section}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}[definition]{Example}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\newcommand{\vocab}[1]{\textbf{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Id}{\mathrm{I}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\TT}{TT}
+\DeclareMathOperator{\argmin}{arg\,min}
+\pagestyle{plain}
+\clubpenalty=10000
+\widowpenalty=10000
+\setcounter{tocdepth}{3}

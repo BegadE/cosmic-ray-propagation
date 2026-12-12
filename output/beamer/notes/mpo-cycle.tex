@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item A cooling and B cooling are ordinary m by m upper-bidiagonal matrices formed from M energy and K energy. The code applies them to energy vectors extracted from the TT energy core. MPO storage is used for the diffusion matrices, not these cooling matrices.
+\item Target speaking time: 30 seconds.
+\item TT MPO and TT Kronecker use the same four-core density representation and exactly the same energy-core cooling solve.
+\item The h gamma objects are m-entry vectors extracted by fixing the energy cores left bond. A cooling and B cooling are m by m matrices. Backward substitution updates each vector.
+\item After cooling, apply the B diffusion MPO to the TT state, then solve with the A diffusion MPO using DMRG for the second half-step.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

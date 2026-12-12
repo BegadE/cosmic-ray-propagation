@@ -1,45 +1,66 @@
-\section{Further Research Directions}
+\sectionstart
+\section{Conclusions and Further Work}
+\label{sec:conclusions}
 
-The completed comparison concerns source-free, dimensionless transport in a
-uniform box. The following extensions are outside the current Python scope.
+\subsection{What the comparison establishes}
 
-\subsection{Method of manufactured solutions}
-A future source test can prescribe a smooth boundary-compatible density $N_*$
+A common finite-difference and symmetric CN scheme permits a direct test of
+representation and solver choices. Full grid, TT/Kronecker, TT/MPO, and
+QTT/MPO give matching continuous-reference errors on their shared grids.
+The finest localized diffusion--cooling error is about $0.0155\%$.
+Thus compression preserves the accuracy of the implemented discrete scheme
+for these test cases; it does not remove discretization error.
+
+The data compress strongly because they have structured initial conditions
+and simple coefficients. Ordinary TT/MPO is fastest for modal profiles,
+while QTT is about twice as fast for the finest localized energy-dependent
+problems. These single-run measurements demonstrate a conditional crossover,
+not a universal advantage of one format. Density bytes, retained ranks,
+and peak process memory describe different costs and must be reported separately.
+
+\readingnote{Scope of the conclusion.}{The study verifies structured,
+source-free, dimensionless transport in a uniform box. It does not establish
+performance for general Galactic sources, spatially varying coefficients,
+or arbitrary initial data. The fixed time step also leaves temporal
+convergence to be measured independently.}
+
+\subsection{Priority numerical checks}
+
+The next experiment should refine $\Delta t$ at fixed spatial and energy
+grids, then refine space and energy separately. This would distinguish time,
+splitting, spatial, and energy errors more clearly. Time histories of the
+particle-balance defect and minimum density would test conservation and
+nonnegativity beyond final $L^2$ error. Repeated timings and operation-level
+profiling would assess variability and explain the observed QTT crossover.
+These checks are proposed work, not additional completed experiments.
+
+A manufactured-source test can prescribe a smooth boundary-compatible $N_*$
 and derive
 \[
 Q_*=\partial_tN_*-D(E)\nabla^2N_*-\partial_E(bN_*).
 \]
-Differentiation must be independent of the discrete solver. Such a test checks
-source handling, but its model-dependent source should not be used to compare
-physical predictions under common injection. Manufactured-source experiments
-have been removed from the active implementation and results \cite{salari2000}.
+Independent differentiation then checks source handling
+\cite{salari2000}. Such model-dependent sources verify algorithms; they
+should not be used to compare physical predictions under common injection.
 
-\subsection{Spectral solutions}
-A sine spectral method approximates $N$ by a finite expansion in the box
-eigenfunctions $\Phi_{\mathbf m}$, preserving zero spatial boundary values
-\cite{trefethen2000}. Each coefficient then obeys the diffusion CN update
+A sine spectral solver would retain the box eigenfunctions as the numerical
+spatial basis \cite{trefethen2000}. Each coefficient would satisfy
 \[
 (1+\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{new}}
-=(1-\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{old}}.
+=(1-\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{old}},
 \]
-The energy cooling scheme can remain unchanged. Smooth data may need fewer
-modes for a given spatial accuracy, while sharp features reduce this
-advantage. This would be a new numerical discretization, distinct from using
-a sine series only to evaluate the continuous analytical reference.
+with the present energy cooling update unchanged. This would change the
+numerical discretization, rather than merely using a sine series to evaluate
+the continuous reference.
 
-\subsection{Reacceleration and Galactic winds}
-Reacceleration introduces diffusion in momentum or energy, with the density
-Jacobian handled consistently when changing coordinates. A Galactic wind adds
-spatial convection and may cause adiabatic energy changes. Their operators,
-boundary conditions, and tensor ranks must be checked independently before
-combining them with the present diffusion--cooling system \cite{strong2007,evoli2017}.
+\subsection{Toward a physical propagation calculation}
 
-\subsection{Physical injection spectra and observational comparisons}
-A calibrated calculation needs dimensional length, time, energy, and density
-scales, a particle species, an injection spectrum, and a Galactic source
-distribution. Several localized sources or a disk distribution would test
-compression beyond the currently separable initial profiles. Observer spectra
-could then be compared with measurements after accounting for the modeled
-processes and the distinction between differential density and flux.
-The current plots illustrate transport mechanisms; they are not fitted
-Galactic predictions.
+A calibrated model needs dimensional scales, a particle species, an injection
+spectrum, and a Galactic source distribution. Multiple localized sources,
+a disk population, or spatially varying diffusion would test compression
+beyond the current product initial states. Galactic winds add convection and
+adiabatic energy changes; reacceleration adds diffusion in momentum or
+energy. Their Jacobians, boundary conditions, and tensor ranks must be
+checked before combination \cite{strong2007,evoli2017}. Observer predictions
+could then be compared with measurements, distinguishing differential density
+from flux and accounting for the included transport processes.

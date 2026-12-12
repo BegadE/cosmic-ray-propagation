@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item For each model and initial state there are three full-grid configurations plus six grids for each of three tensor solvers: 9 times 21 gives 189. Every configuration runs in a fresh process with one numerical-library thread.
+\item The error norm uses uniform spatial volume weights and trapezoidal energy weights. The prescribed upper-energy endpoint contributes zero. The relative ratio avoids pointwise division by density near zero boundaries.
+\item Runtime counts setup and evolution, excluding imports, reference evaluation, reconstruction and plotting. Density bytes count final state entries only. Process peak memory includes libraries, operators and workspaces and is measured immediately after evolution, before diagnostics.
+\item Timings are single runs. Fine-grid full-LU timings are absent, not extrapolated.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/06\_results.tex
+\item python\_implementation/results\_current/results.json, metadata and all 189 samples.
+\end{itemize}}

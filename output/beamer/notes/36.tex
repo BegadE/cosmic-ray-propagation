@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 50 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item In ordinary TT, the same energy operator acts at every spatial position. Apply the bidiagonal energy solve independently to each energy-core bond row. There is no need for a diffusion DMRG sweep during this step.
+\item A linear map acting on one ordinary coordinate changes a core without changing its dimensions. Hence it cannot increase minimal exact ordinary ranks by itself. Energy-dependent spatial evolution, discrete CN coupling and approximations can still change ranks in the full calculation.
+\item QTT represents energy using several cores. The implementation constructs the m by m CN energy map, quantizes it, applies it and rounds. This costs O(m\textasciicircum{}2) storage at setup, so not every stage has logarithmic complexity.
+\item Local diffusion systems up to 512 unknowns use dense solves; larger ones use matrix-free preconditioned CG. CG uses relative tolerance 1e-13, zero absolute tolerance and at most 1000 iterations. All solver caps and thresholds appear in the saved metadata.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/05\_tensor\_train.tex
+\item python\_implementation/results\_current/results.json metadata
+\end{itemize}}

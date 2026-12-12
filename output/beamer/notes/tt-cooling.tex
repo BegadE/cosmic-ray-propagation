@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item The full energy core is an r3 by m by one array. Fixing its left bond gamma selects an m-entry energy vector h gamma. Fixing an energy index instead selects an r3 by one matrix slice.
+\item Apply the same energy matrices to each of these r3 vectors and solve by backward substitution. These vectors are algebraic factors, not individual spatial spectra.
+\item Linearity lets the same cooling map act on these factors while the spatial cores remain fixed. This exactly represents the energy-only update before floating-point error.
+\item Then form the next TT diffusion right-hand side and solve using DMRG. Detailed DMRG mechanics are in backup.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

@@ -1,6 +1,7 @@
-\section{Conventional Numerical Solution: Finite Differences and Crank--Nicolson}
+\sectionstart
+\section{The Shared Finite-Difference Evolution}\label{sec:discrete}
 
-The analytical benchmarks were obtained under carefully selected conditions. A numerical method allows us to solve a wider range of initial-value and source problems. Our full-grid implementation stores the complete spatial--energy array. This provides a reference for the tensor-train implementation, so the two solvers must use the same discrete operators and time steps.
+We now discretize the same initial-boundary-value problems. The full-grid implementation stores the complete spatial--energy array; all tensor implementations use identical discrete operators and time steps.
 
 \subsection{Representing the density on a grid}
 
@@ -16,13 +17,13 @@ E_0=E_{\min}<E_1<\cdots<E_m=E_{\max}.
 \]
 Here $E_0$ is the first grid node, whereas $E_{\mathrm{ref}}$ is the fixed reference energy in the diffusion law. Keeping these symbols distinct avoids confusing a grid index with a model parameter.
 
-At time $t_n$, write
+At time $t_\ell$, write
 \[
-N_{ijkq}^n\approx N(x_i,y_j,z_k,E_q,t_n).
+N_{ijkq}^\ell\approx N(x_i,y_j,z_k,E_q,t_\ell).
 \]
-The superscript is a time index, rather than a power. The unknowns in the cooling problem have $q=0,\ldots,m-1$, because $N_{ijkm}^n=0$ is prescribed. The complete interior vector therefore has $n_xn_yn_zm$ entries. We order the coordinates as $(x,y,z,E)$, with energy as the fastest-changing index when the array is flattened.
+The superscript $\ell$ is a time index; $n$ remains the spatial grid count. The unknowns in the cooling problem have $q=0,\ldots,m-1$, because $N_{ijkm}^\ell=0$ is prescribed. The complete interior vector therefore has $n_xn_yn_zm$ entries. We order the coordinates as $(x,y,z,E)$, with energy as the fastest-changing index when the array is flattened.
 
-Uniform spatial grids simplify both finite differences and tensor-product operators. Energy spacing may be uniform or nonuniform. A nonuniform energy grid can maintain useful relative resolution over a broad interval, but the first convergence experiments should use a clearly specified refinement family \cite{leveque2007}.
+Uniform spatial grids simplify the tensor-product operators. Energy nodes may be nonuniform \cite{leveque2007}; all reported experiments use the logarithmic refinement family specified in Section~\ref{sec:results}.
 
 \subsection{Spatial finite differences and the transport matrix}
 
@@ -116,6 +117,14 @@ When the source is handled separately, the update is
 \end{equation}
 The Dirichlet Laplacian is symmetric negative definite, and $D(E)>0$. Thus $\mathsf A_D$ is symmetric positive definite. This property will be useful for the DMRG linear solve.
 
+\paragraph{How the full-grid implementation solves diffusion.}
+Energy bins are independent during diffusion. For each distinct $D(E_q)$,
+the code factors the sparse spatial block
+$\Id-(\Delta t/4)D(E_q)\mathsf L_\Omega$ using LU, then reuses its triangular
+factors for both half-steps and all subsequent times. Model I shares one
+factorization across energies; Models II and III cache different factors.
+This is why full-grid process memory can be much larger than density storage.
+
 \subsection{Accuracy and the meaning of stability}
 
 For a fixed spatial discretization and a smooth solution, CN has local time error $O(\tau^3)$ and global time error $O(\tau^2)$. This statement concerns time approximation. It does not improve the order of an independently chosen spatial or energy discretization.
@@ -126,7 +135,7 @@ a^{\mathrm{new}}=\frac{1-\mu\tau/2}{1+\mu\tau/2}a^{\mathrm{old}}.
 \]
 The amplification factor has absolute value at most one for every $\tau>0$. This establishes the familiar unconditional stability of CN for the standard linear diffusion problem. However, the factor is negative when $\mu\tau>2$. A stable calculation can therefore exhibit temporal sign oscillations if its time steps are too large. Stability alone does not guarantee accuracy or nonnegative particle densities.
 
-These statements apply to the diffusion subproblem. We will not assume that the full split cooling calculation inherits every property automatically. Its time error, boundary treatment, and particle balance must be checked with the transient benchmarks.
+These stability statements concern diffusion. The split calculation requires its own accuracy, boundary, and particle-balance checks.
 
 \subsection{Deriving the improved cooling update in energy}
 
@@ -164,8 +173,8 @@ Multiplying by $2\tau/h_q^E$ and collecting the new values gives
 (1+C_q^{E})N_q^{\mathrm{new}}
 +(1-U_q^{E})N_{q+1}^{\mathrm{new}}
 ={}&(1-C_q^{E})N_q^{\mathrm{old}}\\
-&+(1+U_q^{E})N_{q+1}^{\mathrm{old}}.
-\end{aligned}}
+&+(1+U_q^{E})N_{q+1}^{\mathrm{old}}
+\end{aligned}},
 \label{eq:cooling-update}
 \end{equation}
 where
@@ -176,7 +185,7 @@ U_q^{E}=\frac{\tau b_{q+1}}{h_q^E}.}
 \end{equation}
 For quadratic cooling these are $\tau b_0E_q^2/h_q^E$ and $\tau b_0E_{q+1}^2/h_q^E$. They are dimensionless and already contain the time-step length. The superscript $E$ distinguishes them from the inverse-time coefficients in Eq.~\eqref{eq:LCU}.
 
-The extra coefficient $1$ multiplying the neighboring value has a clear origin: we approximated the time derivative of an interval integral, which contains $N_q+N_{q+1}$. This differs from applying a pointwise time derivative at $E_q$ alone.
+The neighboring coefficient $1$ comes from the interval population $N_q+N_{q+1}$, rather than a pointwise time derivative at $E_q$.
 
 Write Eq.~\eqref{eq:cooling-update} as
 \begin{equation}
@@ -190,7 +199,7 @@ If a time-independent source is included inside this cooling solve, the paper's 
 
 The interval quadrature and time averaging are second-order consistent for smooth solutions. The discretization also exposes a useful conservation check. Define
 \[
-M_E^n=\sum_{q=0}^{m-1}\frac{h_q^E}{2}(N_q^n+N_{q+1}^n),
+M_E^\ell=\sum_{q=0}^{m-1}\frac{h_q^E}{2}(N_q^\ell+N_{q+1}^\ell),
 \qquad
 \overline N_q=\frac{N_q^{\mathrm{new}}+N_q^{\mathrm{old}}}{2}.
 \]
@@ -214,7 +223,7 @@ With $Q=0$, one step has three operations:
 \end{enumerate}
 The composition approximates one physical interval $\Delta t$; its substep
 durations are not added as separate physical intervals. Models I and II omit
-the identity cooling operation. Both implementations use the same sequence.
+the identity cooling operation. All implementations use the same sequence.
 
 The need for symmetry can be seen from finite-dimensional operators $A$ and $B$. A sequential product generally differs from the evolution under $A+B$ at order $\Delta t^2$. A symmetric composition has the expansion
 \[
@@ -223,5 +232,10 @@ e^{\Delta t A/2}e^{\Delta t B}e^{\Delta t A/2}
 \]
 It therefore matches the combined evolution through second order. Replacing each subflow by a second-order consistent CN approximation preserves this order at a fixed grid, subject to the usual regularity and boundary-compatibility requirements. The actual implementation must still demonstrate the expected temporal convergence.
 
-For Models I and II the cooling operation is the identity. Keeping the common sequence is useful when checking the $b_0\to0$ limit. The same sequence is used in all implementations.
+For Models I and II, the implemented step still contains two diffusion half-steps. Their composition generally differs from one full-duration CN step, although both are second-order consistent.
 
+
+\readingnote{One step, three operations.}{The current density forms a diffusion
+right-hand side; solve for the intermediate density, cool it, then form a new
+diffusion right-hand side and solve again. The tensor methods change how these
+objects are stored and contracted.}

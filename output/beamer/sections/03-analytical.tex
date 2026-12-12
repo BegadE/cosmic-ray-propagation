@@ -1,0 +1,103 @@
+\sectioncover{Analytical reference solutions}{Continuous solutions for single-mode, multimode and localized data}{11}{2}
+
+% Original slide 12
+\begin{frame}{Separation gives an amplitude equation}
+\context{Use the spatial eigenfunctions $\Phi$ and energy spectra $g$ introduced with the initial conditions.}
+\[
+N(\vect x,E,t)=\Phi(\vect x)a(E,t),
+\qquad \nabla^2\Phi=-\lambda\Phi.
+\]
+For Model II, substitution separates the fixed spatial factor:
+\[
+\Phi\,\partial_ta=D(E)a\,\nabla^2\Phi
+=-\lambda D(E)\Phi a.
+\]
+\[
+\boxed{\partial_ta=-\lambda D(E)a,\qquad a(E,0)=g(E).}
+\]
+\begin{itemize}
+\item $a(E,t)$ is the time-dependent energy amplitude of one spatial mode.
+\item Use the same construction with $D_0$ for Model I.
+\end{itemize}
+\keypoint{The eigenfunction retains its shape. Diffusion changes its amplitude.}
+\input{notes/12.tex}
+\end{frame}
+
+\begin{frame}{Analytical references cover all nine cases}
+\compactmath
+\context{Each prescribed initial condition has an analytical representation for every transport model.}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lccc}
+\toprule
+Initial configuration & Model I & Model II & Model III\\\midrule
+Single mode & Closed form & Closed form & Closed form\\
+Multimode & Finite sum & Finite sum & Finite sum\\
+Localized & Sine series & Sine series & Sine series\\\bottomrule
+\end{tabular}
+\end{center}
+For Model III, use the following notation in the solution formulas:
+\[
+E_s=\frac{E}{1-b_0Et},\qquad
+J=\left(\frac{E_s}{E}\right)^2,\qquad
+S(E,E_s)=\int_E^{E_s}\frac{D(\varepsilon)}{b(\varepsilon)}\dd\varepsilon.
+\]
+Set the Model III solution to zero if $1-b_0Et\leq0$ or $E_s>10$.
+\keypoint{The localized reference is a convergent analytical series, evaluated numerically.}
+\input{notes/reference-coverage.tex}
+\end{frame}
+
+\begin{frame}[label=reference-main-single]{Single mode: analytical solutions}
+\compactmath
+\context{$N_0=\Phi_{111}(\vect x)g_3(E)$ and $\lambda_{111}=3\pi^2$.}
+\begin{align*}
+N_{\mathrm I}&=\Phi_{111}(\vect x)g_3(E)e^{-3\pi^2D_0t},\\[2mm]
+N_{\mathrm {II}}&=\Phi_{111}(\vect x)g_3(E)e^{-3\pi^2D(E)t},\\[2mm]
+N_{\mathrm {III}}&=\Phi_{111}(\vect x)g_3(E_s)J\,e^{-3\pi^2S(E,E_s)}.
+\end{align*}
+\medskip
+\textbf{How to find them:} separate the spatial eigenfunction, solve its amplitude ODE for Models I/II, and follow cooling characteristics for Model III.
+\medskip
+
+{\small\hyperlink{reference-single-diffusion}{Diffusion derivation}\quad
+\hyperlink{reference-characteristics}{Cooling characteristics}\quad
+\hyperlink{reference-single-cooling}{Model III details}}
+\input{notes/reference-single-summary.tex}
+\end{frame}
+
+\begin{frame}[label=reference-main-multi]{Multimode: analytical solutions}
+\compactmath
+\context{Apply the single-mode formula to each prescribed term $c_r\Phi_rg_{\alpha_r}$, for $r=1,2,3$.}
+\begin{align*}
+N_{\mathrm I}&=\sum_{r=1}^{3}c_r\Phi_r(\vect x)g_{\alpha_r}(E)e^{-\lambda_rD_0t},\\[2mm]
+N_{\mathrm {II}}&=\sum_{r=1}^{3}c_r\Phi_r(\vect x)g_{\alpha_r}(E)e^{-\lambda_rD(E)t},\\[2mm]
+N_{\mathrm {III}}&=\sum_{r=1}^{3}c_r\Phi_r(\vect x)g_{\alpha_r}(E_s)J\,e^{-\lambda_rS(E,E_s)}.
+\end{align*}
+\medskip
+\textbf{How to find them:} evolve each initial spatial mode independently, then add the three solutions by linearity.
+\medskip
+
+{\small\hyperlink{reference-multimode}{Mode coefficients and eigenvalues: see backup slides.}}
+\input{notes/reference-multi-summary.tex}
+\end{frame}
+
+\begin{frame}[label=reference-main-local]{Localized profile: analytical solutions}
+\compactmath
+\context{Let $U(x,s;c)$ denote the one-dimensional sine-series evolution of the initial localized spatial profile.}
+\[
+U(x,s;c)=\sum_{k=1}^{\infty}a_k(c)\sin(k\pi x)e^{-(k\pi)^2s}.
+\]
+\begin{align*}
+N_{\mathrm{I/II}}&=g_3(E)\prod_{j=1}^{3}U(x_j,D(E)t;c_j),\\[2mm]
+N_{\mathrm{III}}&=g_3(E_s)J\prod_{j=1}^{3}U(x_j,S(E,E_s);c_j).
+\end{align*}
+Use $D_0$ in place of $D(E)$ for Model I.
+\medskip
+
+\textbf{How to find them:} expand the localized profile in sine modes, evolve each mode, and use cooling characteristics for Model III.
+\medskip
+
+{\small\hyperlink{reference-local-series}{Series coefficients}\quad
+\hyperlink{reference-local-models}{Reference convergence checks}}
+\input{notes/reference-local-summary.tex}
+\end{frame}

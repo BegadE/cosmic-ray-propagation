@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 65 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item Merge two neighboring cores, keeping their outer bonds and both physical indices. Solve the projected equation from the previous slide for this merged unknown.
+\item Reshape the result into the displayed matrix and apply an SVD. Keeping significant singular components determines the new shared rank. This two-site update can grow or shrink a rank, unlike a fixed-rank one-site update without enrichment.
+\item Move the active pair along the chain, sweep to the end and return. Evaluate the relative residual of the original system. The stopping threshold is 1e-9 and local truncation is 1e-13, with an explicit failure if the residual target is not met. These are algebraic controls, not the continuous PDE error.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/05\_tensor\_train.tex
+\item Implementation: cosmic\_rays/tensor\_train.py, mpo.py, qtt.py
+\end{itemize}}

@@ -1,0 +1,36 @@
+% Six columns. Argument 0 activates all columns; 1--6 selects one section.
+\newcommand{\workflow}[1]{%
+\begin{center}
+\begin{tikzpicture}[x=2.43cm,y=1cm,
+ box/.style={draw,rounded corners=1pt,text width=1.91cm,inner xsep=2pt,minimum height=.74cm,align=center,font=\scriptsize},
+ arr/.style={-{Stealth[length=1.3mm]},thin,draw=gray!65}]
+\foreach \col/\name/\first/\second/\third in {
+ 1/Problem/Transport PDE/{Boundary and\\initial data}/{},
+ 2/{Analytical\\Solution}/Box eigenmodes/{Cooling\\characteristics}/{},
+ 3/Discretization/{Finite differences\\(Spatial)}/{Crank--Nicolson\\(Temporal)}/{Linear System},
+ 4/Linear solvers/{State: Full, TT, QTT}/{Operator: Kron, MPO}/{Solve: LU, DMRG},
+ 5/Benchmarks/Accuracy/Ranks/{Run time},
+ 6/Interpretation/Spatial maps/Spectra and mass/{} }{
+ \def\shade{gray!4}\def\edge{gray!25}\def\ink{gray!50}
+ \ifnum#1=0\def\shade{KUblue!9}\def\edge{KUblue}\def\ink{black}\fi
+ \ifnum#1=\col\def\shade{KUblue!9}\def\edge{KUblue}\def\ink{black}\fi
+ \node[font=\scriptsize\bfseries,text=\ink,text width=2.05cm,align=center] at (\col,0) {\name};
+ \node[box,fill=\shade,draw=\edge,text=\ink] (a\col) at (\col,-.85) {\first};
+ \node[box,fill=\shade,draw=\edge,text=\ink] (b\col) at (\col,-1.90) {\second};
+ \draw[arr] (a\col)--(b\col);
+ \ifnum\col>2\ifnum\col<6
+  \node[box,fill=\shade,draw=\edge,text=\ink] (c\col) at (\col,-2.95) {\third};
+  \draw[arr] (b\col)--(c\col);
+ \fi\fi
+ \ifnum\col=5
+  \node[box,fill=\shade,draw=\edge,text=\ink] (d5) at (5,-4) {Storage};
+  \draw[arr] (c5)--(d5);
+ \fi}
+% Route in the gutters. Every cross-column arrow enters the target on its left.
+\draw[arr] (b1.east)--(1.5,-1.90)--(1.5,-.85)--(a2.west);
+\draw[arr] (b1.south)--(1,-3.55)--(2.5,-3.55)--(2.5,-.85)--(a3.west);
+\draw[arr] (c3.east)--(3.5,-2.95)--(3.5,-.85)--(a4.west);
+\draw[arr] (c4.east)--(4.5,-2.95)--(4.5,-.85)--(a5.west);
+\draw[arr] (d5.east)--(5.5,-4)--(5.5,-.85)--(a6.west);
+\end{tikzpicture}
+\end{center}}

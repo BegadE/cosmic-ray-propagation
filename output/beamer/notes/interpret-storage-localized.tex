@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item Energy-dependent spreading increases the ordinary TT density from 19 KiB in Model I to 180 KiB in Models II and III.
+\item QTT uses more final density storage than ordinary TT for all three localized models at $n=128$.
+\item Its runtime advantage in localized Models II and III comes with a larger final state. State bytes exclude operators and temporary arrays.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=localized, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

@@ -1,0 +1,103 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[OT1]{fontenc}
+\usefonttheme[onlymath]{serif}
+\renewcommand{\sfdefault}{cmss}
+\renewcommand{\rmdefault}{cmr}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Computer Modern Sans text and Computer Modern mathematics, as in NAB_6.
+% The three vector backgrounds retain the supplied PowerPoint artwork.
+\definecolor{KUblue}{HTML}{005FCC}
+\definecolor{KUdark}{HTML}{0055B7}
+\definecolor{accent}{HTML}{D55E00}
+\definecolor{muted}{HTML}{596575}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=KUblue}
+\setbeamercolor{frametitle}{fg=KUblue}
+\setbeamercolor{block title}{fg=KUblue,bg=KUblue!8}
+\setbeamercolor{block body}{bg=KUblue!4}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{block title}{size=\normalsize,series=\bfseries}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\textbullet}
+% Compact linked contents with the template's KU-blue number boxes.
+\setbeamertemplate{section in toc}{%
+  \tikz[baseline=-.6ex]\node[fill=KUblue,text=white,font=\bfseries\small,
+    minimum width=4.6mm,minimum height=4.6mm,inner sep=0pt]
+    {\inserttocsectionnumber};\hspace{.7em}\inserttocsection\par}
+\makeatletter
+\patchcmd{\beamer@sectionintoc}{\vfill}{\vskip .35em}{}{}
+\makeatother
+\setbeamertemplate{frametitle}{\vspace{2mm}\insertframetitle\par\vspace{1mm}}
+\setbeamertemplate{background}{\includegraphics[page=3,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+\setbeamertemplate{footline}{%
+  \vspace{4.5mm}
+  \hbox to\paperwidth{\hspace{6mm}\color{white}\tiny 10.12.2026\hfill
+  Tensor Train for Cosmic Ray Propagation\hfill\insertframenumber\hspace{3mm}}\vspace{1.2mm}}
+\setbeameroption{hide notes}
+\hypersetup{colorlinks=true,urlcolor=KUblue,linkcolor=KUblue,
+ pdftitle={Tensor Train for Cosmic Ray Propagation},pdfauthor={Begad Elhouty}}
+
+\newcommand{\keypoint}[1]{\par\medskip{\color{accent}\bfseries #1}\par}
+\newcommand{\context}[1]{{\small\color{muted}#1}\par\medskip}
+% Use on dense derivation slides while retaining the body font size.
+\newcommand{\compactmath}{%
+  \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}%
+  \setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}%
+  \setlength{\medskipamount}{3pt}}
+\newcommand{\Id}{\mathsf I}
+\newcommand{\mat}[1]{\mathsf #1}
+\newcommand{\vect}[1]{\boldsymbol #1}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\laburl}{https://begade.github.io/cosmic-ray-propagation/}
+\input{workflow}
+
+% A section cover, followed by the active part of the complete workflow.
+\newcommand{\sectioncover}[4]{%
+  \section{#1}
+  {\setbeamertemplate{background}{\includegraphics[page=2,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+  \begin{frame}[c]{}\relax
+    {\color{white}\LARGE\bfseries #1\par}\medskip
+    {\color{white}\small #2\par}
+    \input{notes/#3.tex}
+  \end{frame}}
+  \begin{frame}{Project Road Map: #1}
+    \workflow{#4}
+    \note{Target speaking time: 5 seconds. Use this map to locate the section in the project.}
+  \end{frame}}
+
+% A title-only pause before a solver walkthrough or benchmark group.
+\newcommand{\topiccover}[1]{%
+  {\setbeamertemplate{background}{\includegraphics[page=2,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+  \begin{frame}[c]{}\relax
+    {\color{white}\LARGE\bfseries #1\par}
+    \note{Target speaking time: 3 seconds. Introduce the next topic and its role in the calculation.}
+  \end{frame}}}
+
+\begin{document}
+{\setbeamertemplate{background}{\includegraphics[page=1,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+% Align the title with the existing rule, with a small gap directly below it.
+\node[anchor=north west,inner sep=0pt,text=white,text width=14cm,align=left] at ([xshift=.80cm,yshift=-4.03cm]current page.north west)
+  {\LARGE\bfseries Tensor Train for Cosmic Ray Propagation};
+\node[anchor=north west,inner sep=0pt,text=white,text width=14cm,align=left] at ([xshift=.80cm,yshift=-5.18cm]current page.north west)
+  {\large Begad Elhouty\par\vspace{4mm}
+  \small Project presentation for the Quantum-Inspired Tensor Computing Course\par\vspace{2mm}
+  \small 10 December 2026};
+\end{tikzpicture}
+\input{notes/01.tex}
+\end{frame}}
+\input{sections/01-introduction}
+\input{sections/02-problem}
+\input{sections/03-analytical}
+\input{sections/04-discretization}
+\input{sections/05-tensors}
+\input{sections/06-results}
+\input{sections/07-physical}
+\input{sections/08-conclusions}
+\input{sections/09-backup}
+\end{document}

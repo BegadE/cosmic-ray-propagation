@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Stability concerns how the numerical update amplifies perturbations. For a diffusion eigenmode the ODE is a prime equals minus mu a, and CN gives the displayed rational amplification factor.
+\item The factor has magnitude at most one for every positive substep duration. For the symmetric diffusion generator, orthogonal modes make this an Euclidean-norm contraction statement for the diffusion update.
+\item When mu tau exceeds two, the factor becomes negative. A stable update can therefore show sign oscillations and can still be inaccurate. A negative modal coefficient does not by itself prove that the total density is negative.
+\item The magnitude approaches one for very stiff modes at large tau, so unconditional diffusion stability does not justify arbitrarily large time steps.
+\item The full split cooling evolution needs its own particle-balance, accuracy and positivity checks. All benchmark runs fix dt at .01 while refining space and energy together, so those curves do not isolate temporal order.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\end{itemize}}

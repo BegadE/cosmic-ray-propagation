@@ -1,0 +1,11 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 35 seconds.
+\item Keep this main slide focused on the algorithm: form the right-hand side, solve the diffusion system with LU, cool the state, then form a new right-hand side and reuse the same LU factors for the second diffusion half-step.
+\item The displayed A equals LU notation suppresses sparse row and column permutations for clarity. The precise P A Q equals LU factorization and its triangular solves are in the linked backup slides.
+\item The grid, time step and sampled diffusion coefficients are fixed. Cache the factors throughout the evolution. Model I shares one factorization across all energies; Models II and III cache one per distinct coefficient.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/operators.py}, FullStepper.
+\end{itemize}}

@@ -1,0 +1,15 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item Use the same two-site variational diffusion solve, now over the entire binary train. Fixed binary cores define the frame and contracted left and right MPO environments.
+\item Each active pair has two physical indices of size two. Its merged vector therefore contains four times the product of the outer bond dimensions unknowns.
+\item Solve the projected system using the dense-or-CG local solver, reshape the pair to a matrix with dimensions two times left rank by two times right rank, split it by SVD and move to the next pair.
+\item A pair can lie within a coordinate or cross a coordinate boundary. Sweep across every bit core and back before checking the global residual.
+\item Smaller physical dimensions can reduce local work, but more cores and larger bond ranks can increase total work. The runtime comparison must be measured.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\end{itemize}}

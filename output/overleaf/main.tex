@@ -1,0 +1,1559 @@
+\documentclass{article}
+\usepackage{reportstyle}
+\title{Cosmic-Ray Propagation with Finite Differences and Tensor Trains}
+\author{Begad Elhouty}
+\date{December 2026}
+\begin{document}
+
+% Source: frontmatter.tex
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+\includegraphics[width=0.7\textwidth]{KU-Logo.png}\par
+\vspace{3cm}
+\onehalfspacing
+{\Huge\bfseries Cosmic-Ray Propagation\\with Finite Differences\\and Tensor Trains\par}
+\vspace{0.5cm}
+\rule{0.7\linewidth}{0.5pt}\par
+\vspace{0.5cm}
+{\large\textit{Course Project Report}\par}
+\vspace{2.5cm}
+\begin{flushleft}\large
+\textbf{Student Name:} Begad Elhouty\\[0.3cm]
+\textbf{Course:} Tensor Computing (MATH 770)\\[0.3cm]
+\end{flushleft}
+\vfill
+{\large Date: December 12, 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\begin{abstract}
+Cosmic-ray transport couples spatial spreading to changes in particle energy.
+We study constant diffusion, energy-dependent diffusion, and diffusion with
+quadratic cooling in a finite box with absorbing spatial boundaries. Closed
+forms, finite modal sums, and a converged sine series provide continuous
+references for all nine combinations of model and initial profile. A common
+finite-difference and symmetric Crank--Nicolson evolution is implemented with
+full-grid sparse LU, ordinary tensor trains (TT) using Kronecker or matrix
+product operators (MPO), and quantized tensor trains (QTT).
+The methods give matching solution errors on shared grids. At the finest
+localized grid, the relative weighted error is about $0.0155\%$ for the
+diffusion--cooling model. QTT takes $14.29$ s versus $28.57$ s for TT/MPO in
+that case, while ordinary TT/MPO remains faster for the modal profiles.
+The comparison distinguishes final state storage from peak process memory,
+and measured ranks from theoretical minimal ranks. These results establish
+compression and solver agreement for structured test data; fixed time steps
+and single-run timings limit broader convergence and performance claims.
+\end{abstract}
+\begingroup\singlespacing
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+
+% Source: sections/01_introduction.tex
+\section{Introduction}
+
+A cosmic ray detected near Earth carries information about its source and its
+journey through magnetic fields, radiation, and interstellar matter. The
+measured spectrum therefore differs from the source spectrum. Cosmic rays
+are mainly energetic nuclei, with smaller electron and positron components;
+supernova remnants are important candidate Galactic accelerators
+\cite{strong2007,blasi2013}. Here we study propagation after acceleration.
+
+Repeated magnetic scattering motivates an averaged transport equation rather
+than a calculation of every trajectory. We progressively introduce constant
+diffusion, energy-dependent diffusion, and continuous cooling. Our numerical
+question is whether a compressed density can reproduce the same discrete
+evolution as a full array, and at what computational cost.
+
+\subsection{From particle motion to a transport equation}
+
+\begin{definition}
+The \vocab{differential particle density} $\psi_i(\mathbf x,p,t)$ is defined so that
+\[
+\psi_i(\mathbf x,p,t)\,\dd p\,\dd V
+\]
+is the number of particles of species $i$ in a small spatial volume $\dd V$, with momentum magnitude between $p$ and $p+\dd p$.
+\end{definition}
+
+Here $p$ is momentum magnitude; particle direction has been averaged out. The spatial diffusion tensor can still describe anisotropic transport.
+
+A standard Galactic transport model can be written in the time-evolution form
+\begin{align}
+\frac{\partial\psi_i}{\partial t}
+={}&\nabla\cdot\left(\mathbf D_i\nabla\psi_i-\mathbf v_w\psi_i\right)
++\frac{\partial}{\partial p}
+\left[p^2D_{pp,i}\frac{\partial}{\partial p}
+\left(\frac{\psi_i}{p^2}\right)\right] \notag\\
+&-\frac{\partial}{\partial p}
+\left[\left(\dot p_i-\frac p3\nabla\cdot\mathbf v_w\right)\psi_i\right]
++q_i+\mathcal R_i.
+\label{eq:general-transport}
+\end{align}
+Here $\mathbf D_i$ is the spatial diffusion tensor, $\mathbf v_w$ is a wind velocity, $D_{pp,i}$ describes diffusion in momentum, $\dot p_i$ is a signed continuous momentum-change rate, and $q_i$ injects particles. The term $\mathcal R_i$ collects production and destruction through processes such as fragmentation and radioactive decay. This is the general framework underlying the DRAGON2 discussion \cite{evoli2017}. We use the convention that $\dot p_i<0$ for a continuous momentum loss.
+
+Each term has a distinct role. Spatial diffusion spreads particles through the Galaxy. Advection carries them with a bulk flow. Momentum diffusion redistributes them through random momentum changes and can produce reacceleration. Continuous losses move them toward lower momentum. A compressing or expanding wind can also change their momentum through the term involving $\nabla\cdot\mathbf v_w$.
+
+The coefficients are prescribed inputs: solving for the averaged density does not also determine the magnetic turbulence that produces diffusion.
+
+\subsection{What the diffusion current represents}
+
+For one species, suppress its index and define the diffusion current
+\begin{equation}
+\mathbf J_{\mathrm{diff}}=-\mathbf D\nabla\psi.
+\label{eq:fick}
+\end{equation}
+The physical diffusion tensor $\mathbf D$ maps the density gradient to a flux vector: particle flow per area, time, and momentum. It is distinct from the array tensors introduced later.
+
+When diffusion is isotropic, $\mathbf D=D\Id$, and Eq.~\eqref{eq:fick} becomes $\mathbf J_{\mathrm{diff}}=-D\nabla\psi$. A larger value of $D$ produces more spreading for the same density gradient. The units of $D$ are length squared divided by time.
+
+Conservation gives the diffusion contribution to the evolution as
+\[
+-\nabla\cdot\mathbf J_{\mathrm{diff}}=\nabla\cdot(\mathbf D\nabla\psi).
+\]
+This sign is important: ordinary diffusion smooths a density distribution. When $D$ is spatially constant and isotropic, the expression reduces to $D\nabla^2\psi$.
+
+\subsection{The question addressed in this report}
+
+We retain one species, isotropic diffusion uniform in space, and optional
+continuous cooling. Wind, reacceleration, and nuclear reactions are omitted.
+The resulting density still depends on three spatial coordinates, energy,
+and time. With $n$ samples per coordinate, storing one time slice costs
+$O(n^4)$ entries. Tensor trains aim to reduce that cost when the sampled
+density has suitable low-rank structure \cite{oseledets2011}.
+
+\readingnote{A matched comparison.}{All four implementations use the same
+PDEs, grids, boundary conditions, and time steps. The experiment changes the
+representation and linear solver, then measures accuracy and cost.}
+The report first defines the models and continuous references, derives the
+shared discrete scheme, and then introduces the tensor solvers. Results in
+Section~\ref{sec:results} test both modal data designed to compress well and
+a localized profile with richer spatial content.
+
+
+% Source: sections/02_models.tex
+\sectionstart
+\section{The Models and Their Conditions}
+
+\subsection{Changing from momentum to energy}
+
+For a particle of rest mass $m_{\mathrm{rest}}$, kinetic energy is
+\[
+E(p)=\sqrt{p^2c^2+m_{\mathrm{rest}}^2c^4}-m_{\mathrm{rest}}c^2.
+\]
+For $p>0$, this is a one-to-one change of coordinate.
+
+Changing the coordinate also changes the differential density. Let $N(\mathbf x,E,t)$ denote density per unit energy. Particle number requires
+\begin{equation}
+\psi(\mathbf x,p,t)\,\dd p=N(\mathbf x,E,t)\,\dd E,
+\qquad
+N=\psi\frac{\dd p}{\dd E}.
+\label{eq:density-change}
+\end{equation}
+Therefore, we must transform the density as well as replace the coordinate. A density per GeV and a density per unit momentum need not have the same numerical value.
+
+The coordinate map is independent of time and position. Transforming the cooling term with the density Jacobian preserves particle number between energy intervals.
+
+\begin{proposition}
+Suppose that continuous momentum changes obey the conservation equation
+\begin{equation}
+\partial_t\psi=-\partial_p(\dot p\,\psi),
+\label{eq:momentum-loss-conservation}
+\end{equation}
+where $\dot p=\dd p/\dd t$. Define the positive cooling coefficient by
+\begin{equation}
+b(E)=-\frac{\dd E}{\dd t}.
+\label{eq:b-definition}
+\end{equation}
+Then the equivalent conservation equation for the density per unit energy is
+\begin{equation}
+\boxed{\partial_tN=\partial_E\bigl(b(E)N\bigr).}
+\label{eq:energy-loss-conservation}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The chain rule and Eq.~\eqref{eq:density-change} give
+\[
+\partial_tN=\frac{\dd p}{\dd E}\partial_t\psi
+=-\frac{\dd p}{\dd E}\partial_p(\dot p\psi)
+=-\partial_E(\dot E N)=\partial_E(bN).
+\]
+Here $\dot p\psi=\dot E N$ and $\dot E=-b<0$ for cooling.
+\end{proof}
+
+The source term can also be converted to energy coordinates:
+\[
+Q(\mathbf x,E,t)=q(\mathbf x,p,t)\frac{\dd p}{\dd E}.
+\]
+
+\subsection{The domain and boundary conditions}
+
+We take a rectangular spatial box
+\[
+\Omega=(0,L_x)\times(0,L_y)\times(0,L_z),
+\]
+an energy interval $I_E=[E_{\min},E_{\max}]$ with $E_{\min}>0$, and times $0\leq t\leq T$. Our unknown is
+\[
+N:\Omega\times I_E\times[0,T]\longrightarrow\R.
+\]
+For a physical density, we seek nonnegative solutions.
+
+At every spatial face, impose the homogeneous Dirichlet condition
+\begin{equation}
+N(\mathbf x,E,t)=0,
+\qquad \mathbf x\in\partial\Omega.
+\label{eq:spatial-bc}
+\end{equation}
+This idealizes escape from the modeled propagation region. It does not mean that the spatial flux vanishes there. A nonzero outward flux is precisely how particles can leave the box.
+
+The initial condition is
+\begin{equation}
+N(\mathbf x,E,0)=N_{\mathrm{init}}(\mathbf x,E).
+\label{eq:initial}
+\end{equation}
+We choose initial data compatible with the boundary values. For the cooling model we also impose
+\begin{equation}
+N(\mathbf x,E_{\max},t)=0.
+\label{eq:energy-bc}
+\end{equation}
+Cooling carries particles from high energy to low energy. The upper end is therefore an \vocab{inflow boundary}: its value specifies whether particles arrive from energies above the modeled range. Equation \eqref{eq:energy-bc} specifies no such inflow. The lower end is an \vocab{outflow boundary}, through which particles can leave. We do not additionally prescribe $N(E_{\min},t)=0$.
+
+Only one energy condition is needed for this first-order transport. The additional low-momentum reacceleration condition in DRAGON2 applies to momentum diffusion and is not used here.
+
+\subsection{Model I: constant spatial diffusion}
+
+Our first equation is
+\begin{equation}
+\boxed{\partial_tN=D_0\nabla^2N+Q,\qquad D_0>0.}
+\label{eq:model1}
+\end{equation}
+The same diffusion coefficient is used at every position and energy. The source $Q(\mathbf x,E,t)$ specifies particle injection. With $Q=0$, an initially concentrated distribution spreads while particles may escape through the spatial boundary.
+
+Energy is a fixed label: particles do not change energy, and each energy bin evolves independently. We retain it to describe spectra.
+
+\subsection{Model II: energy-dependent spatial diffusion}
+
+We next allow
+\begin{equation}
+D(E)=D_0\left(\frac{E}{E_{\mathrm{ref}}}\right)^\delta,
+\label{eq:D}
+\end{equation}
+where $E_{\mathrm{ref}}$ is a reference energy (normalization constant) and $\delta$ controls the dependence on energy. Our second model is
+\begin{equation}
+\boxed{\partial_tN=D(E)\nabla^2N+Q.}
+\label{eq:model2}
+\end{equation}
+For $\delta>0$, higher-energy particles spread more rapidly. This can change the measured spectrum at a location even though no individual particle changes energy in the model. Particles at different energies experience different spatial evolution and escape rates.
+
+Energy bins still do not exchange particles. Their different spatial evolution can create space--energy correlations, which matter for tensor compression.
+
+\subsection{Model III: diffusion and continuous cooling}
+
+The positive loss rate $b(E)=-\dd E/\dd t$ gives an energy-space current
+$J_E=-b(E)N$. For an interval $[E_a,E_b]$, cooling alone obeys
+\[
+\frac{\dd}{\dd t}\int_{E_a}^{E_b}N\,\dd E
+=b(E_b)N(E_b)-b(E_a)N(E_a).
+\]
+The higher edge supplies inflow and the lower edge carries outflow. Taking
+the local limit gives $\partial_tN=\partial_E(bN)$, explaining the plus sign
+in the third model:
+\begin{equation}
+\boxed{\partial_tN=D(E)\nabla^2N+\partial_E[b(E)N]+Q.}
+\label{eq:model3}
+\end{equation}
+We use the simplified law
+\begin{equation}
+b(E)=b_0E^2,\qquad b_0>0.
+\label{eq:bquadratic}
+\end{equation}
+For relativistic electrons, quadratic losses arise in simplified descriptions of synchrotron radiation and inverse-Compton scattering in the Thomson regime \cite{delahaye2010}. A realistic calculation over a broad energy range can require Klein--Nishina corrections and additional loss processes. Here Eq.~\eqref{eq:bquadratic} is a controlled starting model.
+
+The dimensions are
+\[
+[D_0]=\frac{\text{length}^2}{\text{time}},\quad
+[b]=\frac{\text{energy}}{\text{time}},\quad
+[b_0]=\frac{1}{\text{energy}\,\text{time}}.
+\]
+\begin{remark}
+The quadratic coefficient does not make Eq.~\eqref{eq:model3} nonlinear in $N$. Indeed,
+\[
+\partial_E(b_0E^2N)=b_0E^2\partial_EN+2b_0EN,
+\]
+and both terms are linear in the unknown density.
+\end{remark}
+
+The variable $E$ is an independent coordinate of the PDE, just as $x$ is. Its grid points need not move. An individual particle has a changing energy, which we distinguish by writing $\mathcal E(t)$.
+
+\begin{proposition}
+A particle that obeys $\mathcal E'=-b_0\mathcal E^2$ and has energy $E_s>0$ at time $t_s$ has
+\begin{equation}
+\mathcal E(t)=\frac{E_s}{1+b_0E_s(t-t_s)},\qquad t\geq t_s.
+\label{eq:energy-characteristic}
+\end{equation}
+In particular, the particle energy does not blow up in forward time.
+\end{proposition}
+\begin{proof}
+Separate variables and integrate:
+\[
+\int_{E_s}^{\mathcal E(t)}\frac{\dd\epsilon}{\epsilon^2}
+=-b_0(t-t_s).
+\]
+Thus $1/\mathcal E(t)=1/E_s+b_0(t-t_s)$, which gives Eq.~\eqref{eq:energy-characteristic}. Its denominator is positive and increasing for $t\geq t_s$.
+\end{proof}
+
+The associated cooling time is
+\[
+t_{\mathrm{cool}}(E)=\frac{E}{b(E)}=\frac{1}{b_0E}.
+\]
+For quadratic cooling, this is exactly the time to halve a particle's energy.
+High energies cool faster. On our finite energy interval, $b$ and $b'$ are
+bounded; the linear equation does not imply finite-time blow-up for regular
+compatible data. Density can nevertheless rise in a bin as particles cool
+into it from above.
+
+\subsection{Particle balance}
+
+It is useful to derive a balance before constructing an algorithm. Define the number of particles inside the modeled spatial--energy region by
+\[
+\mathcal M(t)=\int_\Omega\int_{E_{\min}}^{E_{\max}}N(\mathbf x,E,t)\,\dd E\,\dd V.
+\]
+Integrating Eq.~\eqref{eq:model3} and applying the divergence theorem gives
+\begin{align}
+\mathcal M'(t)
+={}&-\int_{\partial\Omega}\int_{E_{\min}}^{E_{\max}}
+\mathbf J_{\mathrm{diff}}\cdot\mathbf n\,\dd E\,\dd S\notag\\
+&+\int_\Omega[b(E)N]_{E_{\min}}^{E_{\max}}\,\dd V
++\int_\Omega\int_{E_{\min}}^{E_{\max}}Q\,\dd E\,\dd V.
+\label{eq:particle-balance}
+\end{align}
+Here $\mathbf n$ is the outward unit normal and $\mathbf J_{\mathrm{diff}}=-D(E)\nabla N$. The three contributions are spatial escape, transport across the energy endpoints, and injection. With zero upper-energy inflow, the cooling boundary term becomes $-b(E_{\min})N(E_{\min})$ integrated over space. Particle number inside the finite domain need not be constant even when the numerical method is correct.
+
+\subsection{A dimensionless starting problem}
+
+To verify an implementation, we should first separate numerical questions from the selection of astrophysical parameters. Let $L_*$, $E_{\mathrm{ref}}$, $t_*$, and $N_{\mathrm{ref}}$ be reference scales. Set
+\[
+\boldsymbol\xi=\mathbf x/L_*,\qquad \epsilon=E/E_{\mathrm{ref}},\qquad s=t/t_*,\qquad \widehat N=N/N_{\mathrm{ref}}.
+\]
+Then Model III becomes
+\[
+\partial_s\widehat N=\widehat D_0\epsilon^\delta\nabla_{\boldsymbol\xi}^2\widehat N
++\widehat b_0\partial_\epsilon(\epsilon^2\widehat N)+\widehat Q,
+\]
+where
+\[
+\widehat D_0=D_0t_*/L_*^2,\qquad
+\widehat b_0=b_0E_{\mathrm{ref}}t_*,\qquad
+\widehat Q=t_*Q/N_{\mathrm{ref}}.
+\]
+We can therefore choose a dimensionless verification problem without claiming that its numbers describe a particular Galactic region.
+
+\begin{table}[htbp]
+\centering
+\caption{Dimensionless parameters used for verification. These inputs are not a Galactic calibration.}
+\begin{tabular}{ll}
+\toprule
+Quantity & Choice\\
+\midrule
+Spatial box & $(0,1)^3$\\
+Energy interval & $[1,10]$\\
+Time interval & $[0,0.2]$\\
+Diffusion normalization & $\widehat D_0=0.01$\\
+Diffusion exponent & $\delta=0.5$\\
+Cooling normalization & $\widehat b_0=0.1$ (Model III only)\\
+Reference energy and density scale & $E_{\mathrm{ref}}=1$, $N_a=1$\\
+Source in all reported runs & $Q=0$\\
+\bottomrule
+\end{tabular}
+\label{tab:parameters}
+\end{table}
+
+In the following derivations we omit hats and use $E,t,D_0,b_0$ for readability. Numerical values and plots refer to this dimensionless problem.
+
+
+% Source: sections/03_analytical.tex
+\sectionstart
+\section{Analytical Solutions and Verification Benchmarks}
+
+The references satisfy the same finite-box boundary conditions as the numerical problem. They measure error against the continuous PDE, independently of the discrete operators and time steps.
+
+All three test cases use $Q=0$. We first evolve individual spatial modes and then extend the construction to finite sums and localized initial data.
+
+\subsection{Spatial eigenfunctions of the box}
+
+Consider the functions
+\begin{equation}
+\Phi_{\mathbf m}(\mathbf x)=
+\sin\left(\frac{m_x\pi x}{L_x}\right)
+\sin\left(\frac{m_y\pi y}{L_y}\right)
+\sin\left(\frac{m_z\pi z}{L_z}\right),
+\label{eq:box-mode}
+\end{equation}
+where $m_x,m_y,m_z$ are positive integers and $\mathbf m=(m_x,m_y,m_z)$. Each sine vanishes at the corresponding endpoints. Thus $\Phi_{\mathbf m}=0$ on every spatial face.
+
+Differentiating twice in each coordinate gives
+\begin{equation}
+\nabla^2\Phi_{\mathbf m}=-\lambda_{\mathbf m}\Phi_{\mathbf m},
+\qquad
+\lambda_{\mathbf m}=\pi^2\left(
+\frac{m_x^2}{L_x^2}+\frac{m_y^2}{L_y^2}+\frac{m_z^2}{L_z^2}\right).
+\label{eq:box-eigenvalue}
+\end{equation}
+Such a function is called an \vocab{eigenfunction} of the Laplacian: the operator changes its amplitude but preserves its shape. This is why separation of variables is useful for diffusion equations \cite{evans2010}.
+
+To begin, choose one mode $\Phi$ with eigenvalue $\lambda$ and let
+\begin{equation}
+N_{\mathrm{init}}(\mathbf x,E)=\Phi(\mathbf x)g(E).
+\label{eq:separated-initial}
+\end{equation}
+The first mode $(m_x,m_y,m_z)=(1,1,1)$ is nonnegative inside the box. It is therefore a convenient initial density when $g\geq0$.
+
+\subsection{The initial energy spectrum}
+
+The factor $g(E)$ sets the initial energy distribution, rather than a source
+acting during evolution. At fixed position, $N_{\mathrm{init}}\,\dd E$ is the
+number density in an energy interval of width $\dd E$.
+
+A power-law spectrum near $E^{-3}$ has a simple motivation. In a
+homogeneous, steady, loss-dominated model, injection $Q(E)\propto E^{-\gamma}$
+and quadratic cooling give
+\begin{equation}
+0=\partial_E(bN)+Q
+\quad\Longrightarrow\quad
+N(E)=\frac{1}{b(E)}\int_E^\infty Q(s)\,\dd s
+\propto E^{-(\gamma+1)}.
+\label{eq:power-law-steepening}
+\end{equation}
+An injection index near two thus motivates our principal index $\alpha=3$
+\cite{blasi2013,delahaye2010}. This stationary example motivates the
+\emph{initial} shape; all reported evolutions are transient and source-free.
+Astrophysical exponential cutoffs generally remain nonzero at finite
+$E_{\max}$. For the cooling benchmark, we instead introduce the compact, smooth spectrum
+\begin{equation}
+g(E)=N_a\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
+\left(1-\frac{E}{E_{\max}}\right)^4,
+\qquad E_{\min}\leq E\leq E_{\max},
+\label{eq:initial-spectrum}
+\end{equation}
+and extend $g$ by zero above $E_{\max}$. Here $N_a>0$ fixes the density scale and $E_{\mathrm{ref}}$ is the reference energy at which the power-law normalization is defined. The polynomial cutoff imposes $g(E_{\max})=0$, so the initial condition satisfies the upper-energy boundary condition exactly. The fourth power also makes the value and the first three derivatives match the zero extension at $E_{\max}$. This is a boundary-compatible verification spectrum rather than a claim that the physical Galactic cutoff has a polynomial form.
+
+\subsection{Three initial profiles and reference coverage}\label{sec:initial-cases}
+
+The model selects the PDE; the profile selects its initial condition.
+All use $(0,1)^3\times[1,10]$ and the boundaries of Section~2. Models I and II
+need no energy boundary data, but use the same compatible spectra.
+
+Write $g_\alpha(E)=E^{-\alpha}(1-E/10)^4$. The three initial states are
+\begin{align*}
+N_{\mathrm{single}}&=\Phi_{111}g_3,\\
+N_{\mathrm{multi}}&=\Phi_{111}g_3+0.02\Phi_{212}g_{2.5}
+                       +0.015\Phi_{132}g_2,\\
+N_{\mathrm{local}}&=g_3(E)\prod_{j=x,y,z}
+ \sin(\pi x_j)\exp[-((x_j-c_j)/0.18)^2],
+\end{align*}
+where $(c_x,c_y,c_z)=(0.4,0.5,0.6)$. The sine-windowed Gaussian vanishes at each spatial boundary; its width parameter is $0.18$ (Gaussian standard deviation $0.18/\sqrt{2}$ before windowing). All amplitudes are dimensionless.
+
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{llll}\toprule
+Initial profile & Model I & Model II & Model III\\\midrule
+Single mode & Closed form & Closed form & Closed form\\
+Multimode & Finite sum & Finite sum & Finite sum\\
+Localized & Sine series & Sine series & Sine series\\\bottomrule
+\end{tabular}
+\end{center}
+Every prescribed case has an analytical representation. A sine series still
+requires controlled numerical evaluation; it is independent of the grid
+operator and time integrator being tested. The multimode profile need not
+have three visible peaks: its small higher-mode coefficients perturb a
+larger fundamental mode. ``Three modes'' describes basis components.
+
+\subsection{An exact transient solution of Model I}
+
+\begin{proposition}
+For $Q=0$ and initial data \eqref{eq:separated-initial}, Model I has the solution
+\begin{equation}
+N_{\mathrm I}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E)e^{-\lambda D_0t}.
+\label{eq:exact1}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Write $N=\Phi a(E,t)$. Since $\nabla^2\Phi=-\lambda\Phi$, substitution into Model I gives
+\[
+\Phi\,\partial_ta=-\lambda D_0\Phi a.
+\]
+The amplitude therefore obeys $\partial_ta=-\lambda D_0a$ with $a(E,0)=g(E)$. Its solution is $a=g(E)e^{-\lambda D_0t}$. The factor $\Phi$ enforces the spatial boundary condition, and setting $t=0$ recovers the initial density.
+\end{proof}
+
+The time scale of decay is $1/(\lambda D_0)$. A mode with finer spatial structure has a larger $\lambda$ and decays more rapidly. In a general distribution, this is the mathematical expression of diffusion smoothing out small spatial features.
+
+\subsection{An exact transient solution of Model II}
+
+The same argument works when diffusion depends on energy. Energy is held fixed when taking a time derivative in Model II, so $D(E)$ is a constant parameter in the amplitude equation at that energy. Thus
+\begin{equation}
+\boxed{N_{\mathrm {II}}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E)e^{-\lambda D(E)t}.}
+\label{eq:exact2}
+\end{equation}
+This solution satisfies the initial and spatial boundary conditions exactly. When $\delta=0$, it reduces to \eqref{eq:exact1}.
+
+For a single spatial mode, the solution remains a product of one spatial function and one energy function. A more general initial density contains several modes. By linearity, if
+\[
+N_{\mathrm{init}}=\sum_{r=1}^{R}\Phi_r(\mathbf x)g_r(E),
+\]
+then the corresponding solutions are obtained by evolving each term and adding them. Distinct spatial eigenvalues produce distinct energy-dependent decay factors in Model II. This gives a controlled way to introduce spatial--energy correlations without losing an exact reference.
+
+\subsection{An exact diffusion--cooling solution of Model III}
+
+We now combine diffusion and cooling. We continue to use $Q=0$ and the separated initial data \eqref{eq:separated-initial}. This is a selected benchmark, rather than an elementary solution for every possible source.
+
+Let $N=\Phi a(E,t)$. Model III becomes
+\begin{equation}
+\partial_ta=-\lambda D(E)a+\partial_E[b(E)a].
+\label{eq:amplitude-cooling}
+\end{equation}
+The derivative of the product $ba$ makes direct separation in $E$ and $t$ less convenient. We simplify it by defining
+\[
+u(E,t)=b(E)a(E,t).
+\]
+Because $b$ is independent of time, multiplying \eqref{eq:amplitude-cooling} by $b$ gives
+\begin{equation}
+\partial_tu-b(E)\partial_Eu=-\lambda D(E)u.
+\label{eq:u-characteristic}
+\end{equation}
+
+\begin{definition}
+A \vocab{characteristic curve} for Eq.~\eqref{eq:u-characteristic} is an energy trajectory $\mathcal E(s)$ satisfying
+\[
+\frac{\dd\mathcal E}{\dd s}=-b(\mathcal E(s)).
+\]
+Along this curve, the chain rule combines the time and energy derivatives into an ordinary derivative.
+\end{definition}
+
+Indeed,
+\[
+\frac{\dd}{\dd s}u(\mathcal E(s),s)
+=u_t+\mathcal E'(s)u_E
+=-\lambda D(\mathcal E(s))u.
+\]
+The PDE has therefore become an ODE along a cooling trajectory. If the particle energy is $E_s$ at time zero and $E$ at time $t$, then
+\begin{equation}
+u(E,t)=u(E_s,0)
+\exp\left[-\lambda\int_0^tD(\mathcal E(s))\,\dd s\right].
+\label{eq:u-solution}
+\end{equation}
+Since $\dd s=-\dd\mathcal E/b(\mathcal E)$, define
+\begin{equation}
+S(E,E_s)=\int_E^{E_s}\frac{D(\epsilon)}{b(\epsilon)}\,\dd\epsilon.
+\label{eq:S}
+\end{equation}
+The quantity $S$ has units of length squared. It measures accumulated diffusion during cooling. The conventional diffusion length used in Green-function treatments is $\lambda_{\mathrm{diff}}^2=4S$; this diffusion length is distinct from the spatial eigenvalue $\lambda$ used here \cite{delahaye2010}.
+
+Using $u(E_s,0)=b(E_s)g(E_s)$, Eq.~\eqref{eq:u-solution} yields
+\begin{equation}
+a(E,t)=\frac{b(E_s)}{b(E)}g(E_s)e^{-\lambda S(E,E_s)}.
+\label{eq:general-cooling-amplitude}
+\end{equation}
+For quadratic cooling, Eq.~\eqref{eq:energy-characteristic} can be inverted to give
+\begin{equation}
+E_s=\frac{E}{1-b_0Et}.
+\label{eq:departure-energy}
+\end{equation}
+Thus the exact reference is
+\begin{equation}
+\boxed{
+N_{\mathrm {III}}(\mathbf x,E,t)
+=\Phi(\mathbf x)g(E_s)
+\left(\frac{E_s}{E}\right)^2
+e^{-\lambda S(E,E_s)}.}
+\label{eq:exact3}
+\end{equation}
+
+There is an essential qualification. Formula \eqref{eq:exact3} applies when the backward cooling trajectory reaches the initial energy interval: $1-b_0Et>0$ and $E_s\leq E_{\max}$. Otherwise it reaches the upper-energy boundary before time zero, and the solution is zero because the imposed inflow is zero. In particular, the largest possible energy after time $t$ is
+\[
+E_{\mathrm{front}}(t)=\frac{E_{\max}}{1+b_0E_{\max}t}.
+\]
+The zero branch must be handled before evaluating a possibly singular expression for $E_s$.
+
+The factor $(E_s/E)^2$ is not optional. It is the density conversion associated with compression of the energy interval. For quadratic cooling,
+\[
+\frac{\partial E_s}{\partial E}=\frac{1}{(1-b_0Et)^2}
+=\left(\frac{E_s}{E}\right)^2.
+\]
+Particle number is transported between energy intervals, so the density cannot generally be copied unchanged along a characteristic.
+
+For the chosen power-law diffusion coefficient, the remaining integral is elementary:
+\begin{equation}
+S(E,E_s)=\frac{D_0}{b_0E_{\mathrm{ref}}^\delta}
+\begin{cases}
+\dfrac{E_s^{\delta-1}-E^{\delta-1}}{\delta-1},&\delta\ne1,\\[6pt]
+\log(E_s/E),&\delta=1.
+\end{cases}
+\label{eq:S-power}
+\end{equation}
+Both branches are nonnegative for $E_s\geq E$. At $t=0$, $E_s=E$ and $S=0$, so the initial data are recovered. The factor $\Phi$ continues to enforce the spatial boundary condition at every time. If $b_0=0$, the correct reference is Model II directly, rather than evaluating the expressions containing $1/b_0$.
+
+Separation in space and characteristics in energy give a finite-box benchmark without a spatial Green-function integral. Linearity extends it to modal sums; general sources may require integral representations or quadrature.
+
+\paragraph{Connection to the DRAGON2 loss test.}
+Appendix B.3 of DRAGON2 suppresses spatial transport and uses a stationary
+source, giving the finite-boundary counterpart
+\begin{equation}
+N_{\mathrm{steady}}(E)=\frac{1}{b(E)}\int_E^{E_{\max}}Q(s)\,\dd s.
+\label{eq:steady-loss}
+\end{equation}
+This directly integrated first-order ODE isolates cooling \cite{evoli2017};
+it is not a transient reference for the diffusion--cooling calculation.
+
+\subsection{Superposition and the localized sine-series reference}
+
+The single and multimode solutions follow directly from the preceding
+formulas and linear superposition. For the localized case, expand each factor
+$f_c(\xi)=\sin(\pi\xi)\exp[-((\xi-c)/0.18)^2]$ in a sine series:
+\[
+a_k(c)=2\int_0^1 f_c(\xi)\sin(k\pi\xi)\,\dd\xi,\qquad
+U_c(x,S)=\sum_{k=1}^\infty a_k(c)\sin(k\pi x)e^{-(k\pi)^2S}.
+\]
+For Models I and II the continuous solution is
+\[
+N=g_3(E)\prod_{j=x,y,z}U_{c_j}(x_j,D(E)t),
+\qquad \text{use $D_0$ for Model I}.
+\]
+For Model III it becomes
+\[
+N=g_3(E_s)(E_s/E)^2\prod_{j=x,y,z}U_{c_j}(x_j,S(E,E_s)),
+\]
+with the zero branch above the cooling front as in Eq.~\eqref{eq:exact3}.
+The product form avoids a triple summation. This is an analytical series,
+whose numerical evaluation uses 64 modes per coordinate and 256-point
+Gauss--Legendre quadrature. Comparing with 96 modes and 512 quadrature points
+checks that reference truncation is negligible for the measured errors.
+The characteristic diffusion integral is evaluated by independent adaptive
+quadrature. Thus the reference does not reuse the finite-difference stencil
+or CN evolution being tested.
+
+
+% Source: sections/04_finite_difference.tex
+\sectionstart
+\section{The Shared Finite-Difference Evolution}\label{sec:discrete}
+
+We now discretize the same initial-boundary-value problems. The full-grid implementation stores the complete spatial--energy array; all tensor implementations use identical discrete operators and time steps.
+
+\subsection{Representing the density on a grid}
+
+Choose $n_x,n_y,n_z$ interior spatial points, with uniform spacings
+\[
+h_x=\frac{L_x}{n_x+1},\qquad
+h_y=\frac{L_y}{n_y+1},\qquad
+h_z=\frac{L_z}{n_z+1}.
+\]
+The endpoints are known zero boundary values. Choose increasing energy nodes
+\[
+E_0=E_{\min}<E_1<\cdots<E_m=E_{\max}.
+\]
+Here $E_0$ is the first grid node, whereas $E_{\mathrm{ref}}$ is the fixed reference energy in the diffusion law. Keeping these symbols distinct avoids confusing a grid index with a model parameter.
+
+At time $t_\ell$, write
+\[
+N_{ijkq}^\ell\approx N(x_i,y_j,z_k,E_q,t_\ell).
+\]
+The superscript $\ell$ is a time index; $n$ remains the spatial grid count. The unknowns in the cooling problem have $q=0,\ldots,m-1$, because $N_{ijkm}^\ell=0$ is prescribed. The complete interior vector therefore has $n_xn_yn_zm$ entries. We order the coordinates as $(x,y,z,E)$, with energy as the fastest-changing index when the array is flattened.
+
+Uniform spatial grids simplify the tensor-product operators. Energy nodes may be nonuniform \cite{leveque2007}; all reported experiments use the logarithmic refinement family specified in Section~\ref{sec:results}.
+
+\subsection{Spatial finite differences and the transport matrix}
+
+For one coordinate, the centered approximation is
+\begin{equation}
+\partial_{xx}N(x_i)\approx
+\frac{N_{i-1}-2N_i+N_{i+1}}{h_x^2}.
+\label{eq:fd-second}
+\end{equation}
+Taylor expansion about $x_i$ gives
+\[
+\frac{N(x_i-h_x)-2N(x_i)+N(x_i+h_x)}{h_x^2}
+=N''(x_i)+\frac{h_x^2}{12}N^{(4)}(x_i)+O(h_x^4).
+\]
+Thus the approximation is second-order accurate for sufficiently smooth functions.
+
+With zero endpoint values, the one-dimensional matrix is
+\[
+\mathsf L_x=\frac1{h_x^2}
+\begin{pmatrix}
+-2&1&&0\\
+1&-2&\ddots&\\
+&\ddots&\ddots&1\\
+0&&1&-2
+\end{pmatrix}.
+\]
+Define $\mathsf L_y$ and $\mathsf L_z$ similarly. The spatial Laplacian on the box is
+\begin{equation}
+\mathsf L_\Omega=
+\mathsf L_x\otimes\Id_y\otimes\Id_z
++\Id_x\otimes\mathsf L_y\otimes\Id_z
++\Id_x\otimes\Id_y\otimes\mathsf L_z.
+\label{eq:kron-laplacian}
+\end{equation}
+The Kronecker product places an operator on one coordinate while leaving the other coordinates unchanged. This is the matrix version of taking $x$ derivatives while holding $y$ and $z$ fixed.
+
+Let $\mathsf D_E=\diag(D(E_0),\ldots,D(E_{m-1}))$. The spatial--energy diffusion generator is
+\begin{equation}
+\mathsf L_D=\mathsf L_\Omega\otimes\mathsf D_E.
+\label{eq:LD}
+\end{equation}
+For Model I, $\mathsf D_E=D_0\Id_E$. This large matrix is not the local diffusion tensor $\mathbf D$. It is the algebraic operator obtained after discretizing the PDE on the whole grid.
+
+The notation in DRAGON2 expresses a one-dimensional operator through its row coefficients:
+\begin{equation}
+(\mathsf L\vect n)_i=L_i n_{i-1}-C_i n_i+U_i n_{i+1}.
+\label{eq:LCU}
+\end{equation}
+Thus the lower, diagonal, and upper entries of $\mathsf L$ are $L_i,-C_i,U_i$. For constant diffusion, $L_i=U_i=D/h^2$ and $C_i=2D/h^2$. These coefficients have units of inverse time. They are calculated from the physical coefficients and the grid, rather than solved for as additional unknowns \cite{evoli2017}.
+
+\subsection{Deriving the Crank--Nicolson update}
+
+After discretizing the coordinates, a linear evolution has the form
+\[
+\frac{\dd\vect n}{\dd t}=\mathsf L\vect n+\vect q(t).
+\]
+The \vocab{Crank--Nicolson method} averages the rates at the old and new time levels \cite{crank1947,leveque2007}. For a substep of length $\tau$,
+\begin{equation}
+\frac{\vect n^{\mathrm{new}}-\vect n^{\mathrm{old}}}{\tau}
+=\frac12\mathsf L(\vect n^{\mathrm{new}}+\vect n^{\mathrm{old}})
++\frac12(\vect q^{\mathrm{new}}+\vect q^{\mathrm{old}}).
+\label{eq:CN}
+\end{equation}
+This follows by integrating the ODE over the substep and applying the trapezoidal rule in time. Rearranging gives
+\begin{equation}
+\boxed{
+\left(\Id-\frac\tau2\mathsf L\right)\vect n^{\mathrm{new}}
+=\left(\Id+\frac\tau2\mathsf L\right)\vect n^{\mathrm{old}}
++\frac\tau2(\vect q^{\mathrm{new}}+\vect q^{\mathrm{old}}).}
+\label{eq:CN-matrix}
+\end{equation}
+The new density occurs on both sides of Eq.~\eqref{eq:CN}; hence the method is implicit. For a linear problem, calculating the new state requires a linear solve.
+
+Using the row coefficients \eqref{eq:LCU}, the left-hand side has coefficients
+\[
+-\frac\tau2L_i,\qquad 1+\frac\tau2C_i,\qquad -\frac\tau2U_i.
+\]
+The old-time side has the corresponding coefficients $\tau L_i/2$, $1-\tau C_i/2$, and $\tau U_i/2$. These are precisely the matrix entries represented by the paper's general CN formula. The operator matrix and the CN solve matrix are different objects.
+
+For a diffusion substep, set
+\[
+\mathsf A_D(\tau)=\Id-\frac\tau2\mathsf L_D,
+\qquad
+\mathsf B_D(\tau)=\Id+\frac\tau2\mathsf L_D.
+\]
+When the source is handled separately, the update is
+\begin{equation}
+\mathsf A_D(\tau)\vect n^{\mathrm{new}}
+=\mathsf B_D(\tau)\vect n^{\mathrm{old}}.
+\label{eq:diffusion-step}
+\end{equation}
+The Dirichlet Laplacian is symmetric negative definite, and $D(E)>0$. Thus $\mathsf A_D$ is symmetric positive definite. This property will be useful for the DMRG linear solve.
+
+\paragraph{How the full-grid implementation solves diffusion.}
+Energy bins are independent during diffusion. For each distinct $D(E_q)$,
+the code factors the sparse spatial block
+$\Id-(\Delta t/4)D(E_q)\mathsf L_\Omega$ using LU, then reuses its triangular
+factors for both half-steps and all subsequent times. Model I shares one
+factorization across energies; Models II and III cache different factors.
+This is why full-grid process memory can be much larger than density storage.
+
+\subsection{Accuracy and the meaning of stability}
+
+For a fixed spatial discretization and a smooth solution, CN has local time error $O(\tau^3)$ and global time error $O(\tau^2)$. This statement concerns time approximation. It does not improve the order of an independently chosen spatial or energy discretization.
+
+To see a basic stability property, take a diffusion eigenmode with amplitude satisfying $a'=-\mu a$, $\mu>0$. CN gives
+\[
+a^{\mathrm{new}}=\frac{1-\mu\tau/2}{1+\mu\tau/2}a^{\mathrm{old}}.
+\]
+The amplification factor has absolute value at most one for every $\tau>0$. This establishes the familiar unconditional stability of CN for the standard linear diffusion problem. However, the factor is negative when $\mu\tau>2$. A stable calculation can therefore exhibit temporal sign oscillations if its time steps are too large. Stability alone does not guarantee accuracy or nonnegative particle densities.
+
+These stability statements concern diffusion. The split calculation requires its own accuracy, boundary, and particle-balance checks.
+
+\subsection{Deriving the improved cooling update in energy}
+
+DRAGON2 treats continuous losses by integrating between neighboring momentum points and using trapezoidal quadrature. The method is also described in the PICARD work \cite{evoli2017,kissmann2014}. We now construct its energy-coordinate counterpart directly from particle balance.
+
+At a fixed spatial point, the source-free cooling equation is
+\[
+\partial_tN=\partial_E(bN).
+\]
+Let $h_q^E=E_{q+1}-E_q$ and $b_q=b(E_q)$. Integrating exactly over one interval gives
+\begin{equation}
+\frac{\dd}{\dd t}\int_{E_q}^{E_{q+1}}N\,\dd E
+=b_{q+1}N_{q+1}-b_qN_q.
+\label{eq:cell-balance}
+\end{equation}
+The two terms are inflow from the higher-energy end and outflow through the lower-energy end.
+
+Approximate the interval population using
+\[
+\int_{E_q}^{E_{q+1}}N\,\dd E
+\approx\frac{h_q^E}{2}(N_q+N_{q+1}).
+\]
+Then apply CN averaging to the two endpoint fluxes. This gives
+\begin{align}
+\frac{h_q^E}{2\tau}
+\big[N_q^{\mathrm{new}}+N_{q+1}^{\mathrm{new}}
+-N_q^{\mathrm{old}}-N_{q+1}^{\mathrm{old}}\big]
+={}&\frac{b_{q+1}}2(N_{q+1}^{\mathrm{new}}+N_{q+1}^{\mathrm{old}})\notag\\
+&-\frac{b_q}2(N_q^{\mathrm{new}}+N_q^{\mathrm{old}}).
+\label{eq:cooling-before-rearrange}
+\end{align}
+Multiplying by $2\tau/h_q^E$ and collecting the new values gives
+\begin{equation}
+\boxed{\begin{aligned}
+(1+C_q^{E})N_q^{\mathrm{new}}
++(1-U_q^{E})N_{q+1}^{\mathrm{new}}
+={}&(1-C_q^{E})N_q^{\mathrm{old}}\\
+&+(1+U_q^{E})N_{q+1}^{\mathrm{old}}
+\end{aligned}},
+\label{eq:cooling-update}
+\end{equation}
+where
+\begin{equation}
+\boxed{C_q^{E}=\frac{\tau b_q}{h_q^E},\qquad
+U_q^{E}=\frac{\tau b_{q+1}}{h_q^E}.}
+\label{eq:cooling-coefficients}
+\end{equation}
+For quadratic cooling these are $\tau b_0E_q^2/h_q^E$ and $\tau b_0E_{q+1}^2/h_q^E$. They are dimensionless and already contain the time-step length. The superscript $E$ distinguishes them from the inverse-time coefficients in Eq.~\eqref{eq:LCU}.
+
+The neighboring coefficient $1$ comes from the interval population $N_q+N_{q+1}$, rather than a pointwise time derivative at $E_q$.
+
+Write Eq.~\eqref{eq:cooling-update} as
+\begin{equation}
+\mathsf A_C(\tau)\vect n^{\mathrm{new}}
+=\mathsf B_C(\tau)\vect n^{\mathrm{old}}.
+\label{eq:ACBC}
+\end{equation}
+For increasing energy, $\mathsf A_C$ has diagonal entries $1+C_q^E$ and upper-diagonal entries $1-U_q^E$. It is upper bidiagonal. Starting with the known value $N_m^{\mathrm{new}}=0$, solve successively toward lower energy. Each diagonal entry is positive because $b_q\geq0$, so this backward substitution is well defined.
+
+If a time-independent source is included inside this cooling solve, the paper's form adds $\tau(Q_q+Q_{q+1})$ to the right-hand side. The present experiments set $Q=0$, so no source contribution is applied.
+
+The interval quadrature and time averaging are second-order consistent for smooth solutions. The discretization also exposes a useful conservation check. Define
+\[
+M_E^\ell=\sum_{q=0}^{m-1}\frac{h_q^E}{2}(N_q^\ell+N_{q+1}^\ell),
+\qquad
+\overline N_q=\frac{N_q^{\mathrm{new}}+N_q^{\mathrm{old}}}{2}.
+\]
+Summing Eq.~\eqref{eq:cooling-before-rearrange} over all intervals makes the interior fluxes cancel:
+\begin{equation}
+M_E^{\mathrm{new}}-M_E^{\mathrm{old}}
+=\tau\big[b(E_{\max})\overline N_m-b(E_{\min})\overline N_0\big].
+\label{eq:discrete-cooling-balance}
+\end{equation}
+With no upper inflow, the change equals the lower-energy outflow. This is a discrete particle balance, not a requirement that particle number inside the interval remain constant.
+
+\subsection{Combining the substeps}
+
+DRAGON2 uses operator splitting to treat transport processes separately. In this project we adopt a symmetric sequence so that the splitting can retain second-order time consistency for smooth compatible data \cite{strang1968}. This is a chosen extension of the splitting idea, rather than a claim to reproduce every implementation detail of DRAGON2.
+
+With $Q=0$, one step has three operations:
+\begin{enumerate}
+\item Diffusion CN for duration $\Delta t/2$.
+\item The integrated cooling update for duration $\Delta t$.
+\item Diffusion CN for duration $\Delta t/2$.
+\end{enumerate}
+The composition approximates one physical interval $\Delta t$; its substep
+durations are not added as separate physical intervals. Models I and II omit
+the identity cooling operation. All implementations use the same sequence.
+
+The need for symmetry can be seen from finite-dimensional operators $A$ and $B$. A sequential product generally differs from the evolution under $A+B$ at order $\Delta t^2$. A symmetric composition has the expansion
+\[
+e^{\Delta t A/2}e^{\Delta t B}e^{\Delta t A/2}
+=\Id+\Delta t(A+B)+\frac{\Delta t^2}{2}(A+B)^2+O(\Delta t^3).
+\]
+It therefore matches the combined evolution through second order. Replacing each subflow by a second-order consistent CN approximation preserves this order at a fixed grid, subject to the usual regularity and boundary-compatibility requirements. The actual implementation must still demonstrate the expected temporal convergence.
+
+For Models I and II, the implemented step still contains two diffusion half-steps. Their composition generally differs from one full-duration CN step, although both are second-order consistent.
+
+
+\readingnote{One step, three operations.}{The current density forms a diffusion
+right-hand side; solve for the intermediate density, cool it, then form a new
+diffusion right-hand side and solve again. The tensor methods change how these
+objects are stored and contracted.}
+
+
+% Source: sections/05_tensor_train.tex
+\sectionstart
+\section{Tensor Representations and Linear Solvers}\label{sec:tensors}
+
+The discrete problem is now fixed. We change how its density and operators are represented, as summarized in Table~\ref{tab:methods}. TT and QTT describe states; MPO describes an operator. These choices are used together, rather than being four competing discretizations.
+
+\begin{table}[htbp]
+\centering\small\renewcommand{\arraystretch}{1.13}
+\caption{The state, diffusion operator, and cooling operation in each implementation.}
+\label{tab:methods}
+\begin{tabularx}{\linewidth}{@{}l*{3}{>{\raggedright\arraybackslash}X}@{}}\toprule
+Method & Density state & Diffusion solve & Cooling\\\midrule
+Full grid & $n^3m$ values & Sparse spatial LU blocks & Bidiagonal solve per spatial point\\
+TT/Kronecker & Four TT cores & Two-site DMRG on product terms & Bidiagonal solve on energy core\\
+TT/MPO & Four TT cores & Two-site DMRG on MPO cores & Same energy-core solve\\
+QTT/MPO & Binary TT cores & Two-site DMRG on binary MPO & Apply binary cooling map and round\\\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+\subsection{A tensor is a multidimensional array}
+
+At a fixed time, the values $N_{ijkq}$ form a four-dimensional array. Such an array is a \vocab{tensor}. In this context, the word does not require the coordinate-transformation rules used for physical tensors such as the diffusion tensor. It refers to an array with several indices.
+
+The matrix analogy is a truncated singular value decomposition (SVD):
+\[
+M=U\Sigma V^{\mathsf T},\qquad
+M_{ij}\approx\sum_{\alpha=1}^{r}U_{i\alpha}\sigma_\alpha V_{j\alpha}.
+\]
+Small $r$ reduces storage. TT extends this factorization to successive
+groupings of an array's indices \cite{oseledets2011}.
+
+\subsection{The four-core construction}
+
+\begin{definition}
+A \vocab{tensor-train representation} of the spatial--energy density is
+\begin{equation}
+N_{ijkq}\approx
+\sum_{\alpha=1}^{r_1}\sum_{\beta=1}^{r_2}\sum_{\gamma=1}^{r_3}
+G^{(x)}_{1i\alpha}
+G^{(y)}_{\alpha j\beta}
+G^{(z)}_{\beta k\gamma}
+G^{(E)}_{\gamma q1}.
+\label{eq:TT-density}
+\end{equation}
+The smaller arrays $G^{(x)},G^{(y)},G^{(z)},G^{(E)}$ are called \vocab{cores}. The integers $r_1,r_2,r_3$ are the internal \vocab{TT ranks}.
+\end{definition}
+
+At fixed physical indices, the cores can be viewed as matrices multiplied in a chain:
+\[
+N_{ijkq}\approx G^{(x)}(i)G^{(y)}(j)G^{(z)}(k)G^{(E)}(q).
+\]
+Their sizes are $1\times r_1$, $r_1\times r_2$, $r_2\times r_3$, and $r_3\times1$. The product is a scalar, as the density at one grid point should be.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=18mm, >={Stealth[length=2mm]},
+ core/.style={draw=accent,fill=accent!5,minimum width=16mm,minimum height=11mm},
+ every node/.style={font=\small}]
+\node[core] (x) {$G^{(x)}$};
+\node[core,right=of x] (y) {$G^{(y)}$};
+\node[core,right=of y] (z) {$G^{(z)}$};
+\node[core,right=of z] (e) {$G^{(E)}$};
+\draw (x)--node[above]{$r_1$}(y);
+\draw (y)--node[above]{$r_2$}(z);
+\draw (z)--node[above]{$r_3$}(e);
+\draw (x.south)--++(0,-8mm) node[below]{$i$};
+\draw (y.south)--++(0,-8mm) node[below]{$j$};
+\draw (z.south)--++(0,-8mm) node[below]{$k$};
+\draw (e.south)--++(0,-8mm) node[below]{$q$};
+\end{tikzpicture}
+\caption{A four-core tensor train. The downward indices correspond to physical grid coordinates; the connecting indices are summed.}
+\label{fig:TT}
+\end{figure}
+
+The ranks measure how much interaction can be represented between groups of coordinates. For an exact representation, $r_1$ can be chosen as the rank of the matrix obtained by grouping $x$ against $(y,z,E)$, and similarly for the other cuts. This grouped matrix is called an \vocab{unfolding}. Small unfolding ranks mean that the corresponding groups of variables can be connected using relatively few components.
+
+A rank-one train represents a fully separated product. Larger ranks allow sums and correlations. Thus using TT does not assume that the true density is a product of four independent functions.
+
+The number of stored core entries is
+\begin{equation}
+\sum_{\ell=1}^{4}n_\ell r_{\ell-1}r_\ell,
+\qquad r_0=r_4=1,
+\label{eq:TT-storage}
+\end{equation}
+where $(n_1,n_2,n_3,n_4)=(n_x,n_y,n_z,m)$. The full density has $n_xn_yn_zm$ entries. Equation \eqref{eq:TT-storage} suggests a storage advantage only when the required ranks remain moderate. It is not a prediction of measured runtime or total solver memory.
+
+\subsection{Constructing and rounding a tensor train}
+
+For a small verification array, TT-SVD constructs the cores by repeatedly unfolding, taking an SVD, and passing the remaining factor to the next coordinate. A truncated SVD discards a tail of singular values. In the matrix case, the squared Frobenius error is the sum of the squares of those discarded singular values.
+
+Orthogonalization of the cores lets this local information control the tensor approximation. If the discarded tail norm at the $k$th split is at most $\varepsilon_k$, the standard TT-SVD bound is
+\[
+\norm{N-N_{\TT}}_F
+\leq\left(\sum_{k=1}^{3}\varepsilon_k^2\right)^{1/2}.
+\]
+A \vocab{rounding} operation uses these factorizations to reduce the ranks of an existing train while controlling its approximation error \cite{oseledets2011}.
+
+Our initial data are sums of products, so their cores are constructed directly without forming a full array. A rank-one state uses one vector per coordinate; finite sums use TT addition and rounding. Diagnostic reconstruction is limited to manageable grids and selected plots, outside solver timing. On finer grids, modal errors use weighted contractions and localized errors are accumulated by energy slice.
+
+\subsection{Representing the discrete operators}
+
+A \vocab{TT matrix}, or \vocab{matrix product operator} (MPO), gives each operator core an input and an output index.
+
+For example, $\mathsf L_x\otimes\Id_y\otimes\Id_z\otimes\mathsf D_E$ is a single product of four coordinate operators. The complete diffusion operator is the sum
+\begin{equation}
+\begin{aligned}
+\mathsf L_D={}&\mathsf L_x\otimes\Id_y\otimes\Id_z\otimes\mathsf D_E
+\\
+&+\Id_x\otimes\mathsf L_y\otimes\Id_z\otimes\mathsf D_E
+\\
+&+\Id_x\otimes\Id_y\otimes\mathsf L_z\otimes\mathsf D_E.
+\end{aligned}
+\label{eq:TT-LD}
+\end{equation}
+Each term is easy to represent without forming the global matrix. Their sum, together with the identity, defines the CN matrix $\mathsf A_D=\Id-\tau\mathsf L_D/2$ in TT-matrix form.
+
+We form the right-hand side by applying $\mathsf B_D$ to the current train. Applying a general TT matrix or adding a source can increase intermediate ranks, so the implementation must specify its rounding tolerances. A small operator representation does not guarantee that the solution of the resulting system also has small ranks.
+
+\subsection{Ordinary TT, MPO, and quantized TT}
+
+An ordinary TT density has four cores, one per coordinate. Its diffusion
+operator can be stored as Kronecker products or as an MPO with four-index
+cores: left bond, output, input, and right bond. Both operator formats
+represent the same matrix exactly \cite{oseledets2011}.
+
+For example, write $\mathsf K_j=-\Delta t\mathsf L_j/4$. A bond-two MPO for the CN
+left matrix consists of the block cores
+\[
+[\Id_x\ \mathsf K_x],\quad
+\begin{bmatrix}\Id_y&\mathsf K_y\\0&\Id_y\end{bmatrix},\quad
+\begin{bmatrix}\Id_z&\mathsf K_z\\0&\Id_z\end{bmatrix},\quad
+\begin{bmatrix}\Id_E\\\mathsf D_E\end{bmatrix}.
+\]
+Contracting the blocks gives $\Id-\Delta t\mathsf L_D/4$. Reversing the
+coefficient sign gives the CN right matrix. The vector remains a four-core TT.
+
+QTT means \vocab{quantized tensor train}, not quantum tensor train. A coordinate
+index of size $2^\ell$ is written using $\ell$ binary indices. We order bits
+from most to least significant within $x$, then $y$, then $z$, then $E$.
+The state is a TT over these binary modes and its operators are quantized
+MPOs. The six grids in our comparison have 10, 14, 18, 22, 26, and 30 state
+cores, respectively, whereas ordinary TT has four. This can reduce storage but introduces more cores and potentially
+larger ranks; it does not guarantee faster solves \cite{khoromskij2009}.
+
+For cubic grids with binary-compatible sizes, the QTT state stores
+\begin{equation}
+\sum_{k=1}^{d}2\rho_{k-1}\rho_k,\qquad
+ d=3\log_2n+\log_2m,\qquad \rho_0=\rho_d=1.
+\label{eq:QTT-storage}
+\end{equation}
+At $n=128,m=512$, this is a chain of 30 binary cores. Comparing ranks alone
+with four-core TT omits both the physical dimensions and the chain length.
+
+Our QTT implementation splits the ordinary TT and MPO cores by SVD without
+forming a global matrix. Diffusion uses the same two-site MPO/DMRG solve.
+Cooling acts on several energy-bit cores: we construct the $m\times m$
+energy CN map by backward substitution, quantize it, apply it, and round the
+result. This is full QTT time evolution, not compression of a finished full
+solution. Constructing this small energy matrix costs $O(m^2)$ storage, so
+this implementation does not claim logarithmic complexity in every stage.
+
+The MPO contractions implement the two-site variational formulation.
+Local systems of at most 512 unknowns use a dense solve (Cholesky for MPO);
+larger systems use matrix-free preconditioned conjugate gradients (CG). This permits
+finer grids without assembling large local matrices. All tensor solvers
+use residual tolerance $10^{-9}$, truncation tolerance $10^{-13}$, rank cap
+64, and at most 12 complete sweeps. CG uses relative tolerance $10^{-13}$,
+zero absolute tolerance, and at most 1000 iterations. MPO quantization uses
+$10^{-13}$ relative local tolerance. Failed residual checks raise errors.
+
+\subsection{Why DMRG is a linear solver here}
+
+The density-matrix renormalization group originated in quantum many-body calculations \cite{white1992}. Its sweeping optimization idea can also be applied to linear systems in tensor format. The two-site form is closely connected to the modified alternating linear scheme, or MALS \cite{holtz2012}.
+
+Our task during a diffusion substep is
+\begin{equation}
+\mathsf A_D\vect u=\vect f,
+\qquad
+\vect f=\mathsf B_D\vect n^{\mathrm{old}}.
+\label{eq:TT-linear-system}
+\end{equation}
+\readingnote{DMRG input and output.}{The diffusion operator $\mathsf A_D$,
+the known compressed right-hand side $\vect f$, an initial train, and solver
+controls enter the solve. Updated density cores representing $\vect u$ and
+a residual history leave it. The operator cores stay fixed; only a neighboring
+pair of solution cores is flattened for a local solve.}
+
+We are solving a linear equation, not looking for a ground-state eigenvector. Since $\mathsf A_D$ is symmetric positive definite, its solution uniquely minimizes
+\begin{equation}
+\mathcal J(\vect u)=\frac12\vect u^{\mathsf T}\mathsf A_D\vect u
+-\vect f^{\mathsf T}\vect u.
+\label{eq:energy-functional}
+\end{equation}
+Differentiating gives $\nabla\mathcal J=\mathsf A_D\vect u-\vect f$, so a stationary point satisfies Eq.~\eqref{eq:TT-linear-system}. Positive definiteness makes it the unique full-space minimizer.
+
+The TT representation changes the optimization variables. We seek suitable cores rather than every entry of $\vect u$ independently. Although the full-space quadratic is strictly convex, the parametrization by several cores is nonlinear. We therefore monitor the actual residual rather than assuming that a small change between sweeps proves convergence.
+
+\subsection{Deriving a two-site update}
+
+Suppose all cores except two neighbors are held fixed. Merge the free pair into a single array $Y$ and let $\vect y$ contain its entries. With the remaining cores fixed, the complete tensor depends linearly on this merged array:
+\[
+\vect u=\mathsf F\vect y.
+\]
+The \vocab{frame} $\mathsf F$ represents contraction with all the fixed cores. It is a conceptual linear map; a scalable implementation computes the necessary contractions without assembling a global dense frame.
+
+Substitute into Eq.~\eqref{eq:energy-functional}:
+\[
+\mathcal J(\mathsf F\vect y)
+=\frac12\vect y^{\mathsf T}\mathsf F^{\mathsf T}\mathsf A_D\mathsf F\vect y
+-\vect y^{\mathsf T}\mathsf F^{\mathsf T}\vect f.
+\]
+Differentiating with respect to $\vect y$ gives the reduced system
+\begin{equation}
+\boxed{
+\left(\mathsf F^{\mathsf T}\mathsf A_D\mathsf F\right)\vect y
+=\mathsf F^{\mathsf T}\vect f.}
+\label{eq:projected-system}
+\end{equation}
+When the surrounding cores are put in the appropriate orthogonal form, $\mathsf F$ has orthonormal columns. The reduced matrix is then positive definite: for nonzero $\vect y$,
+\[
+\vect y^{\mathsf T}\mathsf F^{\mathsf T}\mathsf A_D\mathsf F\vect y
+=(\mathsf F\vect y)^{\mathsf T}\mathsf A_D(\mathsf F\vect y)>0.
+\]
+Thus an ordinary linear solve determines the optimal merged pair within the current subspace.
+
+Next, reshape $Y$ into a matrix with dimensions
+\[
+(r_{k-1}n_k)\times(n_{k+1}r_{k+1}),
+\]
+take its SVD, and split it back into two cores. The number of retained singular values determines their shared rank. Optimizing two cores together therefore permits rank adaptation. In contrast, a plain one-core alternating linear scheme (ALS) sweep has no mechanism to increase a fixed set of ranks \cite{holtz2012}.
+
+\subsection{The DMRG sweep and stopping criterion}
+
+One solve of Eq.~\eqref{eq:TT-linear-system} proceeds as follows:
+\begin{enumerate}
+\item Start from the previous time-step solution as an initial train. If that state is identically zero, use a valid nonzero initial train for a nonzero right-hand side so that the local frames are not degenerate.
+\item Orthogonalize the surrounding cores and construct their contracted left and right environments.
+\item Solve Eq.~\eqref{eq:projected-system} for the first free pair.
+\item Split the updated pair by a truncated SVD and move to the next pair.
+\item Sweep across the train and back, adapting ranks subject to a specified maximum.
+\item Evaluate the global relative residual
+\begin{equation}
+\rho=\frac{\norm{\mathsf A_D\vect u_{\TT}-\vect f}_2}{\norm{\vect f}_2}
+\label{eq:TT-residual}
+\end{equation}
+and continue until the requested tolerance is reached or the sweep limit is reported.
+\end{enumerate}
+For a zero right-hand side in this positive-definite problem, the solution is zero and can be handled directly. The driver must distinguish failure to meet the residual tolerance from successful convergence.
+
+The rank cap, truncation thresholds, and sweep limit are recorded numerical parameters. Alternating minimal energy (AMEn) is an alternative rank-adaptive method \cite{dolgov2014}; this study uses two-site DMRG/MALS.
+
+Keeping the cooling update separate is also useful mathematically. A monolithic matrix combining diffusion and one-way energy transport is generally nonsymmetric. The positive-definite quadratic argument above would not apply unchanged to that matrix. Our DMRG formulation is specifically justified for the implicit diffusion matrices that occur in the chosen split method.
+
+\subsection{Cooling acts directly on the energy core}
+
+For $b=b(E)$, the same matrices $\mathsf A_C$ and $\mathsf B_C$ apply at every spatial point. Therefore their global form is an identity in space and an energy operator in the last coordinate:
+\[
+\mathsf A_{C,\mathrm{full}}=\Id_x\otimes\Id_y\otimes\Id_z\otimes\mathsf A_C,
+\]
+and similarly for $\mathsf B_C$. For each value $\gamma$ of the last internal TT index, define the energy-core vector
+\[
+\vect g_\gamma=(G^{(E)}_{\gamma q1})_{q=0}^{m-1}.
+\]
+The complete cooling substep is obtained from
+\begin{equation}
+\boxed{\mathsf A_C\vect g_\gamma^{\mathrm{new}}
+=\mathsf B_C\vect g_\gamma^{\mathrm{old}},
+\qquad \gamma=1,\ldots,r_3.}
+\label{eq:TT-cooling}
+\end{equation}
+All three spatial cores remain unchanged. Each solve is bidiagonal and can use backward substitution. There is no need to perform a DMRG sweep for this particular operation.
+
+\begin{proposition}
+In the ordinary four-core representation used here, a source-free linear update acting only on the energy coordinate cannot increase the exact TT ranks.
+\end{proposition}
+\begin{proof}
+Start with an exact representation having minimal TT ranks. Equation \eqref{eq:TT-cooling} replaces only $G^{(E)}$ by a new core of the same dimensions. The resulting density therefore has a representation with exactly the same internal index sizes. Its minimal exact ranks cannot exceed those sizes. The same argument holds for any linear map acting on one physical coordinate.
+\end{proof}
+
+This observation gives a precise interpretation of rank-growth experiments. A cooling law $b_0E^2$ does not by itself force the ranks of a single homogeneous energy update to grow. Source addition and energy-dependent spatial evolution can require additional components. Approximation tolerances also affect the ranks retained in practice. We must therefore measure the ranks of the complete calculation instead of assuming that cooling necessarily raises them.
+
+\subsection{A common full-grid and tensor evolution}
+All implementations use the sequence in Section~\ref{sec:discrete}, sharing
+functions for stencils, cooling coefficients, initial data, and references.
+Zero boundary nodes are eliminated consistently. PyTorch contractions and
+factorizations implement the explicit two-site tensor solvers. Small dense
+reconstructions check operators and updates; they are excluded from the
+large-grid evolution and from solver timing.
+
+\subsection{Separating the errors in the comparison}
+
+Let $N_*$ be the continuous reference sampled on the grid, $N_s$ the solution from solver $s$, and $v=(v_{ijkq})$ any grid array. Define its quadrature-weighted norm by
+\begin{equation}
+\norm{v}_{2,w}^2=
+\sum_{i,j,k,q}w_i^xw_j^yw_k^zw_q^E\,|v_{ijkq}|^2.
+\label{eq:weighted-norm}
+\end{equation}
+The weights approximate the spatial--energy integral. For the uniform spatial grid, the interior weights are $w_i^x=h_x$, and similarly in $y$ and $z$, since the omitted spatial boundary values are zero. The trapezoidal energy weights are
+\[
+w_0^E=\frac{h_0^E}{2},\qquad
+w_q^E=\frac{h_{q-1}^E+h_q^E}{2}\ (1\leq q\leq m-1),\qquad
+w_m^E=\frac{h_{m-1}^E}{2}.
+\]
+The fixed upper endpoint contributes zero to the solution error. These weights distinguish the physical integral norm from the tensor Frobenius norm.
+
+
+For any reported solver $s$, use just one solution-error metric:
+\[
+e_s=\frac{\norm{N_s-N_*}_{2,w}}{\norm{N_*}_{2,w}}.
+\]
+This is a \emph{relative} error; plotted percentages are $100e_s$. The numerator
+alone would be an absolute error, which is not separately reported. The
+reference must have nonzero norm. Pointwise division by density is avoided
+because density vanishes at the boundaries. The same metric applies to the
+single, multimode, and localized cases.
+
+The DMRG residual $\rho$ in Eq.~\eqref{eq:TT-residual} is an internal algebraic stopping test.
+It is neither a PDE error nor the weighted spatial--energy norm. Direct
+full-versus-tensor comparisons remain code checks, not additional main-result
+error columns.
+
+\subsection{Cost measurements}
+Runtime includes setup and evolution, excluding imports, final reconstruction,
+reference evaluation, and plotting. Density storage counts double-precision
+array entries or TT-core entries (eight bytes each). Peak process memory
+includes libraries, operators, and workspaces and is measured after evolution
+but before analytical reference evaluation or diagnostic dense reconstruction
+at every resolution.
+These are different quantities.
+We report final state ranks; MPO operator ranks are distinct from state ranks.
+
+
+% Source: sections/06_results.tex
+\sectionstart
+\section{Numerical Results}
+\label{sec:results}
+
+\subsection{Experimental design and scope}
+
+The three PDEs and three initial profiles give nine test problems. Each is
+solved with full-grid sparse LU, TT/Kronecker, TT/MPO, and QTT/MPO, using the
+common scheme of Section~\ref{sec:discrete}. All have $Q=0$.
+Spatial grids have $n=4,8,16,32,64,128$ interior points per axis,
+$h=1/(n+1)$, and $m=4n$ energy unknowns at $E_q=10^{q/m}$,
+$q=0,\ldots,m-1$, with the prescribed endpoint $E_m=10$.
+Every run takes 20 steps of $\Delta t=0.01$ to $T=0.2$.
+Full-grid runs stop at $n=16$ because cached sparse LU factors become costly;
+tensor runs continue through $n=128$. Missing full-grid costs are not extrapolated.
+
+Each configuration runs once in a fresh process, using one numerical-library
+thread and float64 arithmetic. The recorded environment is Python 3.14.6,
+PyTorch 2.13.0, and macOS on ARM64. Source hashes and full measurements are
+saved with the project. Small timing differences have no statistical error
+bars. Measurements, source hashes, and the rank audit are included in the
+\href{https://github.com/BegadE/cosmic-ray-propagation}{project repository}.
+Joint space--energy refinement at fixed $\Delta t$ does not isolate
+temporal convergence or establish the order of every component separately.
+
+\readingnote{How to read the comparisons.}{Rows select the initial profile;
+columns select the PDE. Colors and markers select the implementation. Error
+is $100\|N_s-N_*\|_{2,w}/\|N_*\|_{2,w}$ in percent. Coincident error curves
+mean the representations approximate the continuous reference equally well.}
+Grid-count axes are logarithmic. Error and cost panels use logarithmic
+vertical axes; rank panels use linear integer axes.
+
+\subsection{Accuracy across all nine problems}
+
+Figure~\ref{fig:new-error} shows matching PDE errors for all four methods on
+their shared grids, and matching tensor errors on finer grids. The localized
+profile has a narrower spatial peak and more high-frequency content than the
+modal data; it therefore requires finer grids. Table~\ref{tab:summary-error}
+compares the finest-grid errors across all profiles. The localized Model III
+value, $0.015510\%$, is about $1.55\times10^{-4}$ as a relative fraction;
+it should not be confused with the $10^{-9}$ algebraic residual target.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{error.pdf}
+\caption{Relative weighted error against the continuous finite-box references.
+Full-grid methods have three measured resolutions; tensor methods have six.
+The localized reference is a converged analytical sine series.}
+\label{fig:new-error}
+\end{figure}
+
+% Source: tables/summary-errors.tex
+\begin{table}[!htbp]\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Finest-grid relative weighted $L^2$ error (percent), using TT/MPO at $n=128,m=512$. All tensor methods agree to the shown precision.}
+\label{tab:summary-error}
+\begin{tabular}{lrrr}\toprule
+Initial profile & Model I & Model II & Model III\\\midrule
+Single mode & 0.000292 & 0.000317 & 0.000363\\
+Multimode & 0.000328 & 0.000357 & 0.000399\\
+Localized & 0.014865 & 0.015456 & 0.015510\\
+\bottomrule\end{tabular}\end{table}
+
+\FloatBarrier
+
+\subsection{Runtime and final density storage}
+
+Figure~\ref{fig:new-time} and Table~\ref{tab:summary-cost} show a conditional
+runtime crossover. TT/MPO is faster than TT/Kronecker in all nine finest-grid
+cases. Ordinary TT/MPO remains faster than QTT for every single-mode and
+multimode problem, and for localized Model I. For localized Models II and III,
+QTT takes about half the TT/MPO time on the finest grid. In Model III the
+measured times are $28.57$ s for TT/MPO and $14.29$ s for QTT/MPO.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{runtime_s.pdf}
+\caption{Measured setup-plus-evolution time. Imports, final reconstruction,
+reference evaluation, and plotting are excluded. Each point is one run.}
+\label{fig:new-time}
+\end{figure}
+
+% Source: tables/current-results.tex
+\begin{table}[!htbp]\centering\small
+\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\caption{Finest-grid runtime and final density storage. Each timing is one measured setup-plus-evolution run. State storage excludes operators and workspaces.}
+\label{tab:summary-cost}
+\begin{tabular}{llrrrr}\toprule
+ & & \multicolumn{2}{c}{Runtime (s)} & \multicolumn{2}{c}{Density (KiB)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Profile & Model & TT/MPO & QTT/MPO & TT/MPO & QTT/MPO\\\midrule
+Single mode & I & 0.68 & 10.34 & 7.00 & 3.23\\
+ & II & 1.03 & 10.50 & 7.00 & 3.23\\
+ & III & 1.10 & 10.81 & 7.00 & 4.83\\
+\addlinespace[3pt]
+Multimode & I & 2.00 & 10.85 & 29.00 & 12.19\\
+ & II & 3.27 & 10.95 & 29.00 & 11.95\\
+ & III & 3.30 & 11.21 & 29.00 & 14.17\\
+\addlinespace[3pt]
+Localized & I & 1.87 & 11.94 & 19.00 & 27.22\\
+ & II & 28.68 & 14.18 & 180.00 & 202.34\\
+ & III & 28.57 & 14.29 & 180.00 & 202.47\\
+\bottomrule\end{tabular}\end{table}
+
+\FloatBarrier
+
+The storage comparison in Figure~\ref{fig:new-storage} tells a different
+story. At $n=128$, ordinary TT stores the single-mode and multimode densities
+in $7$ and $29$ KiB. QTT reduces these to $3.23$--$4.83$ and
+$11.95$--$14.17$ KiB, respectively, yet takes longer to evolve them. For the
+localized Model III problem, QTT is faster while its final state is larger:
+$202.47$ KiB versus $180.00$ KiB in ordinary TT. Binary cores change local
+solve dimensions and contraction costs; state size alone cannot explain or
+predict runtime. These timings do not isolate which operation causes the
+crossover, so a causal performance claim would require profiling.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{storage_bytes.pdf}
+\caption{Final density storage, excluding operators and workspaces.
+TT/Kronecker and TT/MPO coincide because they retain the same state ranks.
+The smaller state is not always the faster evolving state.}
+\label{fig:new-storage}
+\end{figure}
+\FloatBarrier
+
+\subsection{What the measured ranks mean}
+
+Figure~\ref{fig:new-rank} reports the largest retained state rank. Exact
+minimal ranks, ranks needed at a chosen tolerance, and core dimensions
+retained by a solver are distinct quantities. For ordering $(x,y,z,E)$,
+the single-mode ordinary TT ranks are $(1,1,1)$; the specified multimode
+ranks are $(2,3,3)$. Only two distinct $x$ factors occur in the latter, while
+three components remain independent across the other cuts. Spatial sine
+modes form invariant subspaces of both the continuous and exact-arithmetic
+discrete evolutions, explaining these small modal ranks.
+
+The localized initial state also has ordinary rank one. Continuous constant
+diffusion preserves its product of one-dimensional spatial factors, but the
+combined spatial CN update generally does not. In the discrete sine basis,
+a diffusion half-step multiplies a coefficient by
+\[
+R(\mu_x+\mu_y+\mu_z)
+=\frac{1-aD(E)(\mu_x+\mu_y+\mu_z)}
+       {1+aD(E)(\mu_x+\mu_y+\mu_z)},\qquad a=\Delta t/4,
+\]
+where $\mu_j>0$ are eigenvalues of $-\mathsf L_j$. This rational function
+does not factor into independent coordinate multipliers. Thus the retained
+localized Model I ranks $(3,3,1)$ are consistent with the discrete scheme,
+even though the continuous solution has ranks $(1,1,1)$. Models II and III
+also acquire space--energy correlations through energy-dependent diffusion.
+Energy-only cooling cannot increase exact ordinary TT ranks by itself,
+as proved in Section~\ref{sec:tensors}.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{rank.pdf}
+\caption{Largest retained final state rank. TT/MPO uses an ordinary TT state;
+QTT has additional cuts within coordinates. The plotted values are solver
+storage ranks at the stated tolerances, rather than proven minimum ranks.}
+\label{fig:new-rank}
+\end{figure}
+\FloatBarrier
+
+QTT resolves structure within each coordinate as well as between coordinates.
+A sampled sine has binary ranks at most two. On the logarithmic energy grid,
+$g_3(E)=E^{-3}(1-E/10)^4$ expands into five powers of $E$, hence five
+exponential sequences in the energy index. This gives a single-mode Model I
+maximum QTT rank bound of five, tightened to four on the two smallest grids
+by unfolding dimensions. Evolved cooling spectra and localized factors have
+no universal fixed QTT rank. The finest localized maxima $21,49,48$ for
+Models I--III are measured, tolerance-dependent values.
+
+An independent discrete-sine audit checks the discrete evolution without
+DMRG. It supports the modal ranks and the accuracy of localized states;
+reference-expansion convergence and post-rounding checks distinguish
+approximation ranks from stored ranks. It does not prove that every stored
+bond dimension is minimal. The audit is separate from the continuous-reference
+PDE-error calculation.
+
+\subsection{Process memory is a separate cost}
+
+Peak process memory includes imported libraries, operators, cached factors,
+and temporary arrays. It is measured after evolution, before analytical
+reference evaluation or diagnostic dense reconstruction, at every resolution.
+The high-water mark includes allocator overhead and need not rise strictly
+with grid size. Figure~\ref{fig:new-peak} should therefore be read separately
+from density storage and rank.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{peak_bytes.pdf}
+\caption{Peak resident process memory with a common measurement boundary.
+Final density storage is only one contribution. Full-grid LU stops at $n=16$;
+no larger-grid memory values are inferred.}
+\label{fig:new-peak}
+\end{figure}
+
+For the finest localized Model III case, QTT peaks at $298.77$ MiB, versus
+$715.95$ MiB for TT/MPO, despite its slightly larger final density. Modal
+process peaks stay near the numerical-library baseline while their states
+occupy only a few KiB. QTT also constructs a dense $m\times m$ energy update
+map during setup, so the implementation does not have logarithmic storage
+complexity at every stage.
+\FloatBarrier
+
+\subsection{Physical interpretation and web-app production}
+
+The physical illustrations use localized initial data on $32^3\times128$
+unknowns at $t=0.2$. Model I spreads every energy with the same coefficient.
+Model II spreads higher energies faster, smoothing their peak and allowing
+faster spatial escape. Model III also transfers particles between energy
+bins. The sampled observer coordinates and energies are printed on the plots;
+$E^3$ weighting reveals deviations from the initial power-law factor without
+redefining the density.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{spatial_maps.pdf}
+\caption{Localized spatial slices. Within each energy row, the initial state
+and all three evolved models share one color scale. Zero spatial boundary
+values are included. These dimensionless examples are not Galactic fits.}
+\label{fig:spatial-maps}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{physical_slices.pdf}
+\caption{Spatial line slices, a local observer spectrum, and the spatially
+integrated spectrum. A local density change can reflect redistribution as
+well as escape. Spatial integration removes the choice of observer location,
+but cooling still moves particles between energy bins.}
+\label{fig:physical-slices}
+\end{figure}
+
+The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
+=8.333\ldots$. Spatial escape and cooling below $E=1$ reduce particle number
+inside the modeled spatial--energy region. Neither represents destruction
+of a particle by cooling.
+
+\paragraph{Producing the web app.}
+The Propagation Lab turns the numerical project into a static, interactive
+website. Python/PyTorch first evolves all three profiles and models with the
+TT/MPO backend on $32^3\times128$ unknowns, extending the illustration to
+$T=5$ with $\Delta t=0.01$. The exporter \texttt{export\_lab.py} samples
+spatial density slices, integrated spectra, and mass diagnostics every $0.1$
+time units and writes browser-ready JSON. Separate Brownian tracers are
+initialized from the density, evolved with absorption substeps of $0.0025$,
+and saved every $0.02$ in binary path files. These are independent particle
+paths, rather than trajectories extracted from TT cores.
+
+An HTML/CSS/JavaScript interface loads these precomputed files. Three.js
+renders the rotating 3D particle view; 2D canvas displays the heatmaps and
+spectra, and KaTeX typesets equations. Profile selection, synchronized model
+views, time scrubbing, and playback speed support direct comparisons. The
+browser interpolates saved frames for smooth motion; it does not solve the
+transport equation during playback. Heatmaps and spectra remain TT/MPO
+results on $[1,10]$. Tracers continue below $E=1$ under extrapolated laws, so
+their all-energy mass differs from TT mass in the finite energy interval.
+This longer visualization run is separate from the $T=0.2$ benchmark.
+
+\paragraph{Publication and access.}
+The script \texttt{prepare\_pages.py} packages the interface, data, and
+libraries in \texttt{docs/}, served by GitHub Pages from \texttt{main}.
+The \href{https://github.com/BegadE/cosmic-ray-propagation}{GitHub repository}
+contains the solver, report, and presentation. Open the live app at
+\url{https://begade.github.io/cosmic-ray-propagation/}.
+\FloatBarrier
+
+
+% Source: sections/07_future.tex
+\sectionstart
+\section{Conclusions and Further Work}
+\label{sec:conclusions}
+
+\subsection{What the comparison establishes}
+
+A common finite-difference and symmetric CN scheme permits a direct test of
+representation and solver choices. Full grid, TT/Kronecker, TT/MPO, and
+QTT/MPO give matching continuous-reference errors on their shared grids.
+The finest localized diffusion--cooling error is about $0.0155\%$.
+Thus compression preserves the accuracy of the implemented discrete scheme
+for these test cases; it does not remove discretization error.
+
+The data compress strongly because they have structured initial conditions
+and simple coefficients. Ordinary TT/MPO is fastest for modal profiles,
+while QTT is about twice as fast for the finest localized energy-dependent
+problems. These single-run measurements demonstrate a conditional crossover,
+not a universal advantage of one format. Density bytes, retained ranks,
+and peak process memory describe different costs and must be reported separately.
+
+\readingnote{Scope of the conclusion.}{The study verifies structured,
+source-free, dimensionless transport in a uniform box. It does not establish
+performance for general Galactic sources, spatially varying coefficients,
+or arbitrary initial data. The fixed time step also leaves temporal
+convergence to be measured independently.}
+
+\subsection{Priority numerical checks}
+
+The next experiment should refine $\Delta t$ at fixed spatial and energy
+grids, then refine space and energy separately. This would distinguish time,
+splitting, spatial, and energy errors more clearly. Time histories of the
+particle-balance defect and minimum density would test conservation and
+nonnegativity beyond final $L^2$ error. Repeated timings and operation-level
+profiling would assess variability and explain the observed QTT crossover.
+These checks are proposed work, not additional completed experiments.
+
+A manufactured-source test can prescribe a smooth boundary-compatible $N_*$
+and derive
+\[
+Q_*=\partial_tN_*-D(E)\nabla^2N_*-\partial_E(bN_*).
+\]
+Independent differentiation then checks source handling
+\cite{salari2000}. Such model-dependent sources verify algorithms; they
+should not be used to compare physical predictions under common injection.
+
+A sine spectral solver would retain the box eigenfunctions as the numerical
+spatial basis \cite{trefethen2000}. Each coefficient would satisfy
+\[
+(1+\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{new}}
+=(1-\tau D(E)\lambda_{\mathbf m}/2)a_{\mathbf m}^{\mathrm{old}},
+\]
+with the present energy cooling update unchanged. This would change the
+numerical discretization, rather than merely using a sine series to evaluate
+the continuous reference.
+
+\subsection{Toward a physical propagation calculation}
+
+A calibrated model needs dimensional scales, a particle species, an injection
+spectrum, and a Galactic source distribution. Multiple localized sources,
+a disk population, or spatially varying diffusion would test compression
+beyond the current product initial states. Galactic winds add convection and
+adiabatic energy changes; reacceleration adds diffusion in momentum or
+energy. Their Jacobians, boundary conditions, and tensor ranks must be
+checked before combination \cite{strong2007,evoli2017}. Observer predictions
+could then be compared with measurements, distinguishing differential density
+from flux and accounting for the included transport processes.
+
+\FloatBarrier
+\clearpage
+\bibliographystyle{unsrtnat}
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\bibsep}{0.5em}
+\bibliography{refs}
+\endgroup
+\end{document}

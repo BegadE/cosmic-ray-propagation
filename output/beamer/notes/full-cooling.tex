@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item At each fixed spatial point, collect the current energy values and form f cooling equals B cooling times the current energy vector.
+\item The displayed matrix is upper bidiagonal: only its diagonal and first upper diagonal can be nonzero. It is therefore already upper triangular and requires no preliminary LU decomposition.
+\item Start from the known zero upper boundary and determine the highest unknown energy value, then successively lower energies. Alpha is positive, so the divisions are well defined.
+\item A cooling and B cooling use the unscaled interval convention from the preceding discretization section. The implementation applies an equivalent row scaling.
+\item Once all energy lines have been updated, perform the second diffusion half-step with the existing LU factors. Models I and II skip cooling. The backup backward-substitution slide explains the shared triangular-solve principle.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/operators.py}.
+\item \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\end{itemize}}

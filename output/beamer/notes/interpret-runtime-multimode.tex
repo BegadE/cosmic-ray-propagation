@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 25 seconds. Use the preceding plot for the trend and this slide for the comparison.
+\item Ordinary TT/MPO remains fastest among the tensor methods. Ordinary state ranks stay at $(2,3,3)$ in all models.
+\item QTT times remain near 11 s while ordinary TT costs rise with the energy-dependent models. No crossover occurs on these grids.
+\item Each timing is one setup-plus-evolution run. These results compare implementations and do not establish a universal solver ranking.
+\item The relative runtime ranking is observed. Assigning an exact fraction of the difference to contractions, local solves or setup would require profiling.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{data/results.json}: case=multimode, models=1,2,3, methods=full,tt,mpo,qtt. Tables use $n=128$ except the explicitly labeled $n=4$ error column.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}, \texttt{tensor\_train.py}, \texttt{mpo.py} and \texttt{qtt.py} for the implementation distinctions.
+\end{itemize}}

@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Every benchmark compares the same nine model/profile combinations. Read across the three model panels on a plot, then compare the adjacent single-mode, multimode and localized slides.
+\item The methods solve the same discretization. There are three full-grid resolutions and six resolutions for each tensor method, giving 189 configurations across the nine combinations.
+\item Accuracy is the weighted relative error against the continuous analytical reference. Runtime includes setup and evolution. Final density storage excludes operators and solver workspaces, while peak resident memory includes libraries, operators and temporary storage.
+\item The rank plots report the largest retained final state rank. Full-grid arrays have no stored TT core dimensions; MPO operator ranks are a separate quantity. QTT has additional cuts within coordinates.
+\item Full-grid LU measurements stop at n=16. Tensor measurements extend through n=128 with m=4n. Each runtime is a single run. Benchmark dividers introduce the five metric groups without changing their order or data.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: \texttt{cosmic\_ray\_report/sections/06\_results.tex}.
+\item \texttt{python\_implementation/results\_current/results.json}, metadata and all 189 configurations.
+\end{itemize}}

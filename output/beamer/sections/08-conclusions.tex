@@ -1,0 +1,65 @@
+\section{Conclusions and further directions}
+% Original slide 62
+\begin{frame}{Main conclusions}
+\begin{itemize}
+\item \textbf{The discrete equations agree.} Full-grid, TT and QTT representations give matching PDE errors at a common grid.
+\medskip
+\item \textbf{These densities compress strongly.} Ordinary TT stores the structured single-mode and multimode states with very small ranks.
+\medskip
+\item \textbf{The runtime crossover is conditional.} QTT wins on the finest localized Models II and III. Ordinary TT/MPO remains faster for the modal cases.
+\medskip
+\item \textbf{Memory has several meanings.} Density bytes, retained ranks and peak resident process memory describe different costs.
+\end{itemize}
+\input{notes/62.tex}
+\end{frame}
+
+% Original slide 63
+\begin{frame}{Further directions}
+\textbf{Physical generalization}
+\begin{itemize}
+\item Introduce dimensional scales and a particle species.
+\item Add continuous injection and source populations.
+\item Allow spatially varying transport coefficients.
+\item Include winds and reacceleration.
+\end{itemize}
+\medskip
+\textbf{Numerical investigation}
+\begin{itemize}
+\item Refine time separately from the coordinate grids.
+\item Test rank growth for less separable configurations.
+\item Compare spectral discretizations and manufactured-source tests.
+\end{itemize}
+
+\input{notes/63.tex}
+\end{frame}
+
+% Original slide 64
+\begin{frame}{References}
+\small
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{p{.49\textwidth}p{.45\textwidth}}
+\toprule
+Subject & Reference\\\midrule
+DRAGON2, Evoli et al. (2017) & \href{https://doi.org/10.1088/1475-7516/2017/02/015}{10.1088/1475-7516/2017/02/015}\\
+Diffusion--loss physics, Delahaye et al. (2010) & \href{https://doi.org/10.1051/0004-6361/201014225}{10.1051/0004-6361/201014225}\\
+Tensor trains, Oseledets (2011) & \href{https://doi.org/10.1137/090752286}{10.1137/090752286}\\
+Alternating tensor solves, Holtz et al. (2012) & \href{https://doi.org/10.1137/100818893}{10.1137/100818893}\\
+Laplace TT/QTT, Kazeev \& Khoromskij (2012) & \href{https://doi.org/10.1137/100820479}{10.1137/100820479}\\
+Crank--Nicolson (1947) & \href{https://doi.org/10.1017/S0305004100023197}{10.1017/S0305004100023197}\\
+Strang splitting (1968) & \href{https://doi.org/10.1137/0705041}{10.1137/0705041}\\\bottomrule
+\end{tabular}
+\medskip
+
+\href{\laburl}{Interactive Cosmic-ray Propagation Lab}\hfill
+\href{https://github.com/BegadE/cosmic-ray-propagation}{Project repository}
+
+\input{notes/64.tex}
+\end{frame}
+
+
+% Closing slide, after References and before the appendix.
+{\setbeamertemplate{background}{\includegraphics[page=2,width=\paperwidth,height=\paperheight]{assets/template-backgrounds.pdf}}
+\begin{frame}[c,label=thank-you]{}\relax
+{\color{white}\LARGE\bfseries Thank you\par}
+\input{notes/thank-you.tex}
+\end{frame}}

@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item The right-hand side is B applied to the current train. For one coordinate product, multiply each coordinate factor into the physical index of its matching density core.
+\item For the x diffusion product, apply Lx to the x core and multiply the energy core by D(Eq); the identity factors leave the other cores unchanged.
+\item Add the original train and the three diffusion-product trains with coefficient a. TT addition concatenates or block-combines internal bonds, so the intermediate ranks can grow.
+\item The implementation keeps this exact constructed right-hand-side train during the diffusion solve and residual evaluation. It does not silently round it to match the unknown state ranks.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\end{itemize}}

@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item T cooling is an ordinary m by m matrix before quantization. Its jth column is the cooled output for the jth algebraic basis input.
+\item Solve A cooling times column j of T cooling equals column j of B cooling by backward substitution, for all j. The zero upper inflow is already incorporated in the matrices. No explicit matrix inverse is computed.
+\item The matrix is a finite-time map and differs from the instantaneous generator C energy. Construct it once because the time step and cooling coefficients are fixed.
+\item The implementation constructs this full energy matrix during setup before splitting it into a binary MPO, so setup has quadratic energy storage.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 35 seconds.
+\item Begin with only the symmetric step assumed known: diffusion for half dt, cooling for dt, then diffusion for half dt. The current density is known and each substep produces the next density.
+\item The global density vector contains n cubed times m unknown values. A diffusion half-step uses the dt over four coefficient. The cooling matrices use the unscaled M minus or plus dt over two times K convention.
+\item All four methods approximate the same discrete evolution. The following blocks explain storage, right-hand-side formation, the solve itself, and the cooling update separately for each method.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\item \texttt{cosmic\_ray\_report/sections/04\_finite\_difference.tex}.
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\end{itemize}}

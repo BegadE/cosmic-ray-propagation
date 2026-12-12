@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 30 seconds.
+\item The residual uses the same original diffusion system for all three tensor methods. Its evaluation uses their factored representations, not a reconstructed global matrix.
+\item State the common residual target and rank cap. The detailed local tolerances, iteration limits and solver choices are retained in backup.
+\item Distinguish algebraic residual from the weighted PDE error against the continuous reference.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

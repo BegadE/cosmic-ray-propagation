@@ -1,0 +1,12 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 60 seconds. Expanded technical talk, 35--45 minutes including the lab demonstration.
+\item Expand each sine-windowed Gaussian in the complete sine basis on the unit interval. Orthogonality gives a\_k = 2 times the integral of f times sin(k pi x).
+\item Each basis function evolves with its own exponential damping. We collect that one-dimensional evolved factor into U\_c(x,S). The initial localized function is a product over x, y and z, so the three-dimensional solution becomes a product of these one-dimensional series.
+\item The coefficients are evaluated independently of the finite-difference grid. The solver starts directly from the sampled product, not from a truncated sine expansion used by the reference.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item Report: cosmic\_ray\_report/sections/03\_analytical.tex
+\item Implementation: cosmic\_rays/reference.py
+\end{itemize}}

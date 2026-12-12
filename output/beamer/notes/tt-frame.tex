@@ -1,0 +1,14 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 45 seconds.
+\item The unknown is the next density, represented by cores. Initialize them from the current density and improve the cores rather than factorizing a global matrix.
+\item Hold the x and energy cores fixed and merge the y and z cores by summing their shared bond. The resulting array has indices left bond, y, z and right bond.
+\item With the surrounding cores fixed, the full density is a linear function of the merged entries. F is the frame mapping the local pair vector into the complete density vector.
+\item F is a mathematical representation. The implementation uses contractions with the fixed cores instead of building this enormous frame explicitly.
+\item Use QR factorizations to put the fixed cores into orthogonal form. This changes their factorization without changing the represented state, and makes the frame columns orthonormal.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\item \texttt{python\_implementation/cosmic\_rays/tensor\_train.py}.
+\end{itemize}}

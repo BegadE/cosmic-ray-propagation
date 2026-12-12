@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 30 seconds.
+\item The density, right-hand side and output are vectors represented by four-core TTs. The matrix is stored as four Kronecker-product terms.
+\item DMRG solves this system directly in TT form. In the main talk, state its role and proceed to cooling. The derivation, local solves and rank updates are preserved in backup.
+\item The result represents the first diffusion half-step, not the entire physical time step.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{python\_implementation/cosmic\_rays/mpo.py}.
+\item \texttt{python\_implementation/cosmic\_rays/qtt.py}.
+\end{itemize}}

@@ -1,0 +1,13 @@
+\note{\textbf{Notes}
+\begin{itemize}
+\item Target speaking time: 40 seconds.
+\item Kronecker products specify which coordinate receives each matrix. The x term applies Lx in x, leaves y and z unchanged and multiplies the energy coordinate by the sampled diffusion coefficient.
+\item The complete CN matrix has an identity term plus three diffusion products. The left matrix uses negative a and the right matrix positive a, with a equal to dt over four.
+\item In the code, each term is a list of four coordinate matrices, and the operator is a list of such terms. These matrices are separate from the four state cores.
+\item The number of Kronecker terms is not a state TT rank and does not bound the rank of the solution of the inverse problem.
+\end{itemize}
+\textbf{Sources}
+\begin{itemize}
+\item \texttt{python\_implementation/cosmic\_rays/solvers.py}.
+\item \texttt{cosmic\_ray\_report/sections/05\_tensor\_train.tex}.
+\end{itemize}}
