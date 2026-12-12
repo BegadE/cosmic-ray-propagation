@@ -1,9 +1,9 @@
 \sectionstart
-\section{The Shared Finite-Difference Evolution}\label{sec:discrete}
+\section{Finite Differences and Time Integration}\label{sec:discrete}
 
 We now discretize the same initial-boundary-value problems. The full-grid implementation stores the complete spatial--energy array; all tensor implementations use identical discrete operators and time steps.
 
-\subsection{Representing the density on a grid}
+\subsection{Spatial and energy grids}
 
 Choose $n_x,n_y,n_z$ interior spatial points, with uniform spacings
 \[
@@ -25,7 +25,7 @@ The superscript $\ell$ is a time index; $n$ remains the spatial grid count. The 
 
 Uniform spatial grids simplify the tensor-product operators. Energy nodes may be nonuniform \cite{leveque2007}; all reported experiments use the logarithmic refinement family specified in Section~\ref{sec:results}.
 
-\subsection{Spatial finite differences and the transport matrix}
+\subsection{Spatial diffusion matrix}
 
 For one coordinate, the centered approximation is
 \begin{equation}
@@ -74,7 +74,7 @@ The notation in DRAGON2 expresses a one-dimensional operator through its row coe
 \end{equation}
 Thus the lower, diagonal, and upper entries of $\mathsf L$ are $L_i,-C_i,U_i$. For constant diffusion, $L_i=U_i=D/h^2$ and $C_i=2D/h^2$. These coefficients have units of inverse time. They are calculated from the physical coefficients and the grid, rather than solved for as additional unknowns \cite{evoli2017}.
 
-\subsection{Deriving the Crank--Nicolson update}
+\subsection{Crank--Nicolson diffusion update}
 
 After discretizing the coordinates, a linear evolution has the form
 \[
@@ -125,7 +125,7 @@ factors for both half-steps and all subsequent times. Model I shares one
 factorization across energies; Models II and III cache different factors.
 This is why full-grid process memory can be much larger than density storage.
 
-\subsection{Accuracy and the meaning of stability}
+\subsection{Temporal accuracy, stability, and positivity}
 
 For a fixed spatial discretization and a smooth solution, CN has local time error $O(\tau^3)$ and global time error $O(\tau^2)$. This statement concerns time approximation. It does not improve the order of an independently chosen spatial or energy discretization.
 
@@ -137,7 +137,7 @@ The amplification factor has absolute value at most one for every $\tau>0$. This
 
 These stability statements concern diffusion. The split calculation requires its own accuracy, boundary, and particle-balance checks.
 
-\subsection{Deriving the improved cooling update in energy}
+\subsection{Crank--Nicolson cooling update}
 
 DRAGON2 treats continuous losses by integrating between neighboring momentum points and using trapezoidal quadrature. The method is also described in the PICARD work \cite{evoli2017,kissmann2014}. We now construct its energy-coordinate counterpart directly from particle balance.
 
@@ -211,7 +211,7 @@ M_E^{\mathrm{new}}-M_E^{\mathrm{old}}
 \end{equation}
 With no upper inflow, the change equals the lower-energy outflow. This is a discrete particle balance, not a requirement that particle number inside the interval remain constant.
 
-\subsection{Combining the substeps}
+\subsection{Symmetric diffusion--cooling splitting}
 
 DRAGON2 uses operator splitting to treat transport processes separately. In this project we adopt a symmetric sequence so that the splitting can retain second-order time consistency for smooth compatible data \cite{strang1968}. This is a chosen extension of the splitting idea, rather than a claim to reproduce every implementation detail of DRAGON2.
 

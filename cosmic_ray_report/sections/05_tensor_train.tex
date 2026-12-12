@@ -1,5 +1,5 @@
 \sectionstart
-\section{Tensor Representations and Linear Solvers}\label{sec:tensors}
+\section{Tensor-Train Representations and DMRG Solvers}\label{sec:tensors}
 
 The discrete problem is now fixed. We change how its density and operators are represented, as summarized in Table~\ref{tab:methods}. TT and QTT describe states; MPO describes an operator. These choices are used together, rather than being four competing discretizations.
 
@@ -16,7 +16,7 @@ QTT/MPO & Binary TT cores & Two-site DMRG on binary MPO & Apply binary cooling m
 \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsection{A tensor is a multidimensional array}
+\subsection{Density tensors and coordinate indices}
 
 At a fixed time, the values $N_{ijkq}$ form a four-dimensional array. Such an array is a \vocab{tensor}. In this context, the word does not require the coordinate-transformation rules used for physical tensors such as the diffusion tensor. It refers to an array with several indices.
 
@@ -28,7 +28,7 @@ M_{ij}\approx\sum_{\alpha=1}^{r}U_{i\alpha}\sigma_\alpha V_{j\alpha}.
 Small $r$ reduces storage. TT extends this factorization to successive
 groupings of an array's indices \cite{oseledets2011}.
 
-\subsection{The four-core construction}
+\subsection{Four-core tensor-train decomposition}
 
 \begin{definition}
 A \vocab{tensor-train representation} of the spatial--energy density is
@@ -83,7 +83,7 @@ The number of stored core entries is
 \end{equation}
 where $(n_1,n_2,n_3,n_4)=(n_x,n_y,n_z,m)$. The full density has $n_xn_yn_zm$ entries. Equation \eqref{eq:TT-storage} suggests a storage advantage only when the required ranks remain moderate. It is not a prediction of measured runtime or total solver memory.
 
-\subsection{Constructing and rounding a tensor train}
+\subsection{TT-SVD construction and rank rounding}
 
 For a small verification array, TT-SVD constructs the cores by repeatedly unfolding, taking an SVD, and passing the remaining factor to the next coordinate. A truncated SVD discards a tail of singular values. In the matrix case, the squared Frobenius error is the sum of the squares of those discarded singular values.
 
@@ -96,7 +96,7 @@ A \vocab{rounding} operation uses these factorizations to reduce the ranks of an
 
 Our initial data are sums of products, so their cores are constructed directly without forming a full array. A rank-one state uses one vector per coordinate; finite sums use TT addition and rounding. Diagnostic reconstruction is limited to manageable grids and selected plots, outside solver timing. On finer grids, modal errors use weighted contractions and localized errors are accumulated by energy slice.
 
-\subsection{Representing the discrete operators}
+\subsection{Kronecker-product diffusion operator}
 
 A \vocab{TT matrix}, or \vocab{matrix product operator} (MPO), gives each operator core an input and an output index.
 
@@ -115,7 +115,7 @@ Each term is easy to represent without forming the global matrix. Their sum, tog
 
 We form the right-hand side by applying $\mathsf B_D$ to the current train. Applying a general TT matrix or adding a source can increase intermediate ranks, so the implementation must specify its rounding tolerances. A small operator representation does not guarantee that the solution of the resulting system also has small ranks.
 
-\subsection{Ordinary TT, MPO, and quantized TT}
+\subsection{TT, MPO, and QTT formats}
 
 An ordinary TT density has four cores, one per coordinate. Its diffusion
 operator can be stored as Kronecker products or as an MPO with four-index
@@ -167,7 +167,7 @@ use residual tolerance $10^{-9}$, truncation tolerance $10^{-13}$, rank cap
 zero absolute tolerance, and at most 1000 iterations. MPO quantization uses
 $10^{-13}$ relative local tolerance. Failed residual checks raise errors.
 
-\subsection{Why DMRG is a linear solver here}
+\subsection{DMRG variational formulation}
 
 The density-matrix renormalization group originated in quantum many-body calculations \cite{white1992}. Its sweeping optimization idea can also be applied to linear systems in tensor format. The two-site form is closely connected to the modified alternating linear scheme, or MALS \cite{holtz2012}.
 
@@ -194,7 +194,7 @@ Differentiating gives $\nabla\mathcal J=\mathsf A_D\vect u-\vect f$, so a statio
 
 The TT representation changes the optimization variables. We seek suitable cores rather than every entry of $\vect u$ independently. Although the full-space quadratic is strictly convex, the parametrization by several cores is nonlinear. We therefore monitor the actual residual rather than assuming that a small change between sweeps proves convergence.
 
-\subsection{Deriving a two-site update}
+\subsection{Two-site projected linear system}
 
 Suppose all cores except two neighbors are held fixed. Merge the free pair into a single array $Y$ and let $\vect y$ contain its entries. With the remaining cores fixed, the complete tensor depends linearly on this merged array:
 \[
@@ -228,7 +228,7 @@ Next, reshape $Y$ into a matrix with dimensions
 \]
 take its SVD, and split it back into two cores. The number of retained singular values determines their shared rank. Optimizing two cores together therefore permits rank adaptation. In contrast, a plain one-core alternating linear scheme (ALS) sweep has no mechanism to increase a fixed set of ranks \cite{holtz2012}.
 
-\subsection{The DMRG sweep and stopping criterion}
+\subsection{DMRG sweeps and residual tolerance}
 
 One solve of Eq.~\eqref{eq:TT-linear-system} proceeds as follows:
 \begin{enumerate}
@@ -250,7 +250,7 @@ The rank cap, truncation thresholds, and sweep limit are recorded numerical para
 
 Keeping the cooling update separate is also useful mathematically. A monolithic matrix combining diffusion and one-way energy transport is generally nonsymmetric. The positive-definite quadratic argument above would not apply unchanged to that matrix. Our DMRG formulation is specifically justified for the implicit diffusion matrices that occur in the chosen split method.
 
-\subsection{Cooling acts directly on the energy core}
+\subsection{Energy-core cooling and rank preservation}
 
 For $b=b(E)$, the same matrices $\mathsf A_C$ and $\mathsf B_C$ apply at every spatial point. Therefore their global form is an identity in space and an energy operator in the last coordinate:
 \[
@@ -278,7 +278,7 @@ Start with an exact representation having minimal TT ranks. Equation \eqref{eq:T
 
 This observation gives a precise interpretation of rank-growth experiments. A cooling law $b_0E^2$ does not by itself force the ranks of a single homogeneous energy update to grow. Source addition and energy-dependent spatial evolution can require additional components. Approximation tolerances also affect the ranks retained in practice. We must therefore measure the ranks of the complete calculation instead of assuming that cooling necessarily raises them.
 
-\subsection{A common full-grid and tensor evolution}
+\subsection{Shared full-grid and tensor implementation}
 All implementations use the sequence in Section~\ref{sec:discrete}, sharing
 functions for stencils, cooling coefficients, initial data, and references.
 Zero boundary nodes are eliminated consistently. PyTorch contractions and
@@ -286,7 +286,7 @@ factorizations implement the explicit two-site tensor solvers. Small dense
 reconstructions check operators and updates; they are excluded from the
 large-grid evolution and from solver timing.
 
-\subsection{Separating the errors in the comparison}
+\subsection{Weighted solution error and algebraic residual}
 
 Let $N_*$ be the continuous reference sampled on the grid, $N_s$ the solution from solver $s$, and $v=(v_{ijkq})$ any grid array. Define its quadrature-weighted norm by
 \begin{equation}
@@ -318,7 +318,7 @@ It is neither a PDE error nor the weighted spatial--energy norm. Direct
 full-versus-tensor comparisons remain code checks, not additional main-result
 error columns.
 
-\subsection{Cost measurements}
+\subsection{Runtime, storage, rank, and memory metrics}
 Runtime includes setup and evolution, excluding imports, final reconstruction,
 reference evaluation, and plotting. Density storage counts double-precision
 array entries or TT-core entries (eight bytes each). Peak process memory

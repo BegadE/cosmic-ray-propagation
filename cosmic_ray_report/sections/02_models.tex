@@ -1,7 +1,7 @@
 \sectionstart
-\section{The Models and Their Conditions}
+\section{Transport Models and Boundary Conditions}
 
-\subsection{Changing from momentum to energy}
+\subsection{Momentum-to-energy density transformation}
 
 For a particle of rest mass $m_{\mathrm{rest}}$, kinetic energy is
 \[
@@ -53,7 +53,7 @@ The source term can also be converted to energy coordinates:
 Q(\mathbf x,E,t)=q(\mathbf x,p,t)\frac{\dd p}{\dd E}.
 \]
 
-\subsection{The domain and boundary conditions}
+\subsection{Spatial and energy boundary conditions}
 
 We take a rectangular spatial box
 \[
@@ -196,7 +196,7 @@ Integrating Eq.~\eqref{eq:model3} and applying the divergence theorem gives
 \end{align}
 Here $\mathbf n$ is the outward unit normal and $\mathbf J_{\mathrm{diff}}=-D(E)\nabla N$. The three contributions are spatial escape, transport across the energy endpoints, and injection. With zero upper-energy inflow, the cooling boundary term becomes $-b(E_{\min})N(E_{\min})$ integrated over space. Particle number inside the finite domain need not be constant even when the numerical method is correct.
 
-\subsection{A dimensionless starting problem}
+\subsection{Dimensionless variables and benchmark parameters}
 
 To verify an implementation, we should first separate numerical questions from the selection of astrophysical parameters. Let $L_*$, $E_{\mathrm{ref}}$, $t_*$, and $N_{\mathrm{ref}}$ be reference scales. Set
 \[

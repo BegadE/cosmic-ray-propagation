@@ -1,11 +1,11 @@
 \sectionstart
-\section{Analytical Solutions and Verification Benchmarks}
+\section{Analytical Reference Solutions}
 
 The references satisfy the same finite-box boundary conditions as the numerical problem. They measure error against the continuous PDE, independently of the discrete operators and time steps.
 
 All three test cases use $Q=0$. We first evolve individual spatial modes and then extend the construction to finite sums and localized initial data.
 
-\subsection{Spatial eigenfunctions of the box}
+\subsection{Spatial box eigenfunctions}
 
 Consider the functions
 \begin{equation}
@@ -34,7 +34,7 @@ N_{\mathrm{init}}(\mathbf x,E)=\Phi(\mathbf x)g(E).
 \end{equation}
 The first mode $(m_x,m_y,m_z)=(1,1,1)$ is nonnegative inside the box. It is therefore a convenient initial density when $g\geq0$.
 
-\subsection{The initial energy spectrum}
+\subsection{Initial energy spectrum}
 
 The factor $g(E)$ sets the initial energy distribution, rather than a source
 acting during evolution. At fixed position, $N_{\mathrm{init}}\,\dd E$ is the
@@ -63,7 +63,7 @@ g(E)=N_a\left(\frac{E}{E_{\mathrm{ref}}}\right)^{-\alpha}
 \end{equation}
 and extend $g$ by zero above $E_{\max}$. Here $N_a>0$ fixes the density scale and $E_{\mathrm{ref}}$ is the reference energy at which the power-law normalization is defined. The polynomial cutoff imposes $g(E_{\max})=0$, so the initial condition satisfies the upper-energy boundary condition exactly. The fourth power also makes the value and the first three derivatives match the zero extension at $E_{\max}$. This is a boundary-compatible verification spectrum rather than a claim that the physical Galactic cutoff has a polynomial form.
 
-\subsection{Three initial profiles and reference coverage}\label{sec:initial-cases}
+\subsection{Initial profiles and reference solutions}\label{sec:initial-cases}
 
 The model selects the PDE; the profile selects its initial condition.
 All use $(0,1)^3\times[1,10]$ and the boundaries of Section~2. Models I and II
@@ -95,7 +95,7 @@ operator and time integrator being tested. The multimode profile need not
 have three visible peaks: its small higher-mode coefficients perturb a
 larger fundamental mode. ``Three modes'' describes basis components.
 
-\subsection{An exact transient solution of Model I}
+\subsection{Model I: constant-diffusion solution}
 
 \begin{proposition}
 For $Q=0$ and initial data \eqref{eq:separated-initial}, Model I has the solution
@@ -115,7 +115,7 @@ The amplitude therefore obeys $\partial_ta=-\lambda D_0a$ with $a(E,0)=g(E)$. It
 
 The time scale of decay is $1/(\lambda D_0)$. A mode with finer spatial structure has a larger $\lambda$ and decays more rapidly. In a general distribution, this is the mathematical expression of diffusion smoothing out small spatial features.
 
-\subsection{An exact transient solution of Model II}
+\subsection{Model II: energy-dependent diffusion solution}
 
 The same argument works when diffusion depends on energy. Energy is held fixed when taking a time derivative in Model II, so $D(E)$ is a constant parameter in the amplitude equation at that energy. Thus
 \begin{equation}
@@ -131,7 +131,7 @@ N_{\mathrm{init}}=\sum_{r=1}^{R}\Phi_r(\mathbf x)g_r(E),
 \]
 then the corresponding solutions are obtained by evolving each term and adding them. Distinct spatial eigenvalues produce distinct energy-dependent decay factors in Model II. This gives a controlled way to introduce spatial--energy correlations without losing an exact reference.
 
-\subsection{An exact diffusion--cooling solution of Model III}
+\subsection{Model III: diffusion--cooling solution}
 
 We now combine diffusion and cooling. We continue to use $Q=0$ and the separated initial data \eqref{eq:separated-initial}. This is a selected benchmark, rather than an elementary solution for every possible source.
 
@@ -233,7 +233,7 @@ N_{\mathrm{steady}}(E)=\frac{1}{b(E)}\int_E^{E_{\max}}Q(s)\,\dd s.
 This directly integrated first-order ODE isolates cooling \cite{evoli2017};
 it is not a transient reference for the diffusion--cooling calculation.
 
-\subsection{Superposition and the localized sine-series reference}
+\subsection{Localized sine-series reference and superposition}
 
 The single and multimode solutions follow directly from the preceding
 formulas and linear superposition. For the localized case, expand each factor

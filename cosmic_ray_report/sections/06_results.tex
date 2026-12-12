@@ -1,8 +1,8 @@
 \sectionstart
-\section{Numerical Results}
+\section{Numerical Benchmarks and Physical Results}
 \label{sec:results}
 
-\subsection{Experimental design and scope}
+\subsection{Benchmark setup}
 
 The three PDEs and three initial profiles give nine test problems. Each is
 solved with full-grid sparse LU, TT/Kronecker, TT/MPO, and QTT/MPO, using the
@@ -30,7 +30,7 @@ mean the representations approximate the continuous reference equally well.}
 Grid-count axes are logarithmic. Error and cost panels use logarithmic
 vertical axes; rank panels use linear integer axes.
 
-\subsection{Accuracy across all nine problems}
+\subsection{Accuracy}
 
 Figure~\ref{fig:new-error} shows matching PDE errors for all four methods on
 their shared grids, and matching tensor errors on finer grids. The localized
@@ -50,7 +50,7 @@ The localized reference is a converged analytical sine series.}
 \input{tables/summary-errors}
 \FloatBarrier
 
-\subsection{Runtime and final density storage}
+\subsection{Runtime}
 
 Figure~\ref{fig:new-time} and Table~\ref{tab:summary-cost} show a conditional
 runtime crossover. TT/MPO is faster than TT/Kronecker in all nine finest-grid
@@ -67,6 +67,8 @@ reference evaluation, and plotting are excluded. Each point is one run.}
 \end{figure}
 \input{tables/current-results}
 \FloatBarrier
+
+\subsection{Final density storage}
 
 The storage comparison in Figure~\ref{fig:new-storage} tells a different
 story. At $n=128$, ordinary TT stores the single-mode and multimode densities
@@ -87,7 +89,7 @@ The smaller state is not always the faster evolving state.}
 \end{figure}
 \FloatBarrier
 
-\subsection{What the measured ranks mean}
+\subsection{TT and QTT ranks}
 
 Figure~\ref{fig:new-rank} reports the largest retained state rank. Exact
 minimal ranks, ranks needed at a chosen tolerance, and core dimensions
@@ -140,7 +142,7 @@ approximation ranks from stored ranks. It does not prove that every stored
 bond dimension is minimal. The audit is separate from the continuous-reference
 PDE-error calculation.
 
-\subsection{Process memory is a separate cost}
+\subsection{Peak process memory}
 
 Peak process memory includes imported libraries, operators, cached factors,
 and temporary arrays. It is measured after evolution, before analytical
@@ -165,7 +167,7 @@ map during setup, so the implementation does not have logarithmic storage
 complexity at every stage.
 \FloatBarrier
 
-\subsection{Physical interpretation and web-app production}
+\subsection{Spatial and spectral evolution}
 
 The physical illustrations use localized initial data on $32^3\times128$
 unknowns at $t=0.2$. Model I spreads every energy with the same coefficient.
@@ -197,7 +199,7 @@ The continuous cooling front is $E_{\mathrm{front}}=10/(1+0.1\times10\times0.2)
 inside the modeled spatial--energy region. Neither represents destruction
 of a particle by cooling.
 
-\paragraph{Producing the web app.}
+\subsection{Web-app production and publication}
 The Propagation Lab turns the numerical project into a static, interactive
 website. Python/PyTorch first evolves all three profiles and models with the
 TT/MPO backend on $32^3\times128$ unknowns, extending the illustration to

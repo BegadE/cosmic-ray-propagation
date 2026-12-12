@@ -44,7 +44,7 @@ written as N-hat and the grid time index as ell, reserving n for spatial
 counts. Residual notation, matrix typography, equation punctuation, and
 the definitions of the weighted-norm array and solver acronyms are consistent.
 
-Web-app production and publishing are documented in Section 6.6.
+Web-app production and publishing are documented in Section 6.8.
 Overleaf-ready editable files: ../output/overleaf/
 Target project: https://www.overleaf.com/project/6b1d640c0d2bcc68085c1ea0
 

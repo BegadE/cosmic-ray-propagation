@@ -1,4 +1,4 @@
-\section{Introduction}
+\section{Cosmic-Ray Transport and Study Objectives}
 
 A cosmic ray detected near Earth carries information about its source and its
 journey through magnetic fields, radiation, and interstellar matter. The
@@ -13,7 +13,7 @@ diffusion, energy-dependent diffusion, and continuous cooling. Our numerical
 question is whether a compressed density can reproduce the same discrete
 evolution as a full array, and at what computational cost.
 
-\subsection{From particle motion to a transport equation}
+\subsection{Galactic transport equation}
 
 \begin{definition}
 The \vocab{differential particle density} $\psi_i(\mathbf x,p,t)$ is defined so that
@@ -43,7 +43,7 @@ Each term has a distinct role. Spatial diffusion spreads particles through the G
 
 The coefficients are prescribed inputs: solving for the averaged density does not also determine the magnetic turbulence that produces diffusion.
 
-\subsection{What the diffusion current represents}
+\subsection{Diffusion current and particle conservation}
 
 For one species, suppress its index and define the diffusion current
 \begin{equation}
@@ -60,7 +60,7 @@ Conservation gives the diffusion contribution to the evolution as
 \]
 This sign is important: ordinary diffusion smooths a density distribution. When $D$ is spatially constant and isotropic, the expression reduces to $D\nabla^2\psi$.
 
-\subsection{The question addressed in this report}
+\subsection{Comparison objectives and scope}
 
 We retain one species, isotropic diffusion uniform in space, and optional
 continuous cooling. Wind, reacceleration, and nuclear reactions are omitted.
