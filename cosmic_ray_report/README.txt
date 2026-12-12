@@ -19,7 +19,7 @@ Revision of 12 December 2026:
 Spatial grids are n=4,8,16,32,64,128, with m=4n energy intervals.
 All 36 n=4 configurations were measured in fresh processes; the previous
 153 measurements are preserved. Rank auditing includes all six grids.
-The report has 34 PDF pages, including cover, contents, and references,
+The published Overleaf report has 35 PDF pages, including cover, contents, and references,
 using the binary-star Overleaf template: 10-point CM Bright text, sans-serif
 math, one-and-a-half spacing, and its margins, headings, link colors, and cover.
 The user explicitly approved exceeding 30 pages to match the template exactly. Core derivations and proofs are retained; repeated
@@ -47,3 +47,6 @@ the definitions of the weighted-norm array and solver acronyms are consistent.
 Web-app production and publishing are documented in Section 6.6.
 Overleaf-ready editable files: ../output/overleaf/
 Target project: https://www.overleaf.com/project/6b1d640c0d2bcc68085c1ea0
+
+The published PDF is the pdfLaTeX build downloaded from Overleaf. Local
+Tectonic builds use XeTeX and can paginate differently (34 pages).
